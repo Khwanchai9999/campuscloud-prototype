@@ -5,6 +5,7 @@ import { useApp, useUser } from '../../lib/store'
 import { Badge, Card, Empty, PageSkeleton, Progress, StatCard, StatusBadge, Thumb, useFakeLoad } from '../../components/ui'
 import { daysLeft, fmtDate, relTime, fmtSize } from '../../lib/util'
 import { effectiveStatus, matchOpportunity, quotaFor, recommendCareers, submissionFor } from '../../lib/engine'
+import { HeroArt, MatchScoreRing, GlowBadge, StatusPulse, Reveal } from '../../components/aurora'
 import { CURRENT_SEM, CURRENT_YEAR } from '../../lib/seed'
 
 export default function StudentDashboard() {
@@ -35,19 +36,20 @@ export default function StudentDashboard() {
   ]
   return (
     <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-brand via-indigo2 to-violet2 p-6 text-white sm:p-8">
-        <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/10" /><div className="absolute -bottom-20 right-32 h-48 w-48 rounded-full bg-cyan-300/20" />
-        <div className="relative flex flex-wrap items-center justify-between gap-4">
-          <div><p className="text-sm text-blue-100">{tr('ปีการศึกษา', 'Academic year')} {CURRENT_YEAR} · {tr('ภาคเรียนที่', 'Semester')} {CURRENT_SEM}</p>
-            <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{tr('สวัสดี', 'Hello')}, {lang === 'th' ? me.name.split(' ')[0] : me.nameEn.split(' ')[0]} 👋</h1>
-            <p className="mt-1 text-blue-100">{me.program} · {tr('ชั้นปีที่', 'Year')} {me.year} · {me.sid}</p></div>
-          <div className="flex gap-3"><Link to="/app/deployments/new" className="btn bg-white text-brand hover:bg-blue-50"><Rocket size={16} />{tr('Deploy ใหม่', 'New deploy')}</Link><Link to="/app/career" className="btn border border-white/40 text-white hover:bg-white/10"><Compass size={16} />{tr('สำรวจสายงาน', 'Explore careers')}</Link></div>
+      <section className="hero-aurora noise relative overflow-hidden rounded-3xl p-6 text-white shadow-glow sm:p-8">
+        <HeroArt className="absolute -bottom-4 right-6 hidden w-[340px] lg:block" />
+        <div className="relative flex flex-wrap items-center justify-between gap-4 lg:pr-[320px]">
+          <div><GlowBadge><StatusPulse />{tr('ปีการศึกษา', 'Academic year')} {CURRENT_YEAR} · {tr('ภาคเรียนที่', 'Semester')} {CURRENT_SEM}</GlowBadge>
+            <h1 className="mt-3 text-2xl font-bold sm:text-4xl">{tr('สวัสดี', 'Hello')}, {lang === 'th' ? me.name.split(' ')[0] : me.nameEn.split(' ')[0]} 👋</h1>
+            <p className="mt-1 text-white/85">{me.program} · {tr('ชั้นปีที่', 'Year')} {me.year} · {me.sid}</p>
+            <p className="mt-2 max-w-xl text-sm text-white/80">{tr('ศูนย์บัญชาการการเรียนรู้ของคุณ: Deploy ผลงาน สะสมหลักฐานทักษะ และสำรวจเส้นทางอาชีพ', 'Your learning command center: deploy work, collect skill evidence and explore career paths.')}</p>
+            <div className="mt-4 flex flex-wrap gap-3"><Link to="/app/deployments/new" className="btn bg-white text-indigo-700 shadow-lg hover:bg-indigo-50"><Rocket size={16} />{tr('Deploy ใหม่', 'New deploy')}</Link><Link to="/app/career" className="btn border border-white/40 bg-white/10 text-white backdrop-blur hover:bg-white/20"><Compass size={16} />{tr('สำรวจสายงาน', 'Explore careers')}</Link></div></div>
         </div>
       </section>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={<Rocket size={18} />} label={tr('เว็บไซต์ที่ Deploy', 'Deployed sites')} value={data.deps.filter(d => d.status === 'ready').length} sub={`${data.q.active}/${data.q.maxActive} ${tr('active', 'active')}`} onClick={() => nav('/app/deployments')} />
-        <StatCard icon={<BookOpen size={18} />} label={tr('งานในรายวิชา', 'Assignments')} value={data.myAssign.length} sub={tr(`${data.pending.length} รายการต้องดำเนินการ`, `${data.pending.length} need action`)} tone="indigo" onClick={() => nav('/app/assignments')} />
+        <StatCard icon={<Rocket size={18} />} label={tr('เว็บไซต์ที่ Deploy', 'Deployed sites')} value={data.deps.filter(d => d.status === 'ready').length} sub={`${data.q.active}/${data.q.maxActive} ${tr('active', 'active')}`} trend={[1,2,2,3,3,4,data.deps.length]} onClick={() => nav('/app/deployments')} />
+        <StatCard icon={<BookOpen size={18} />} label={tr('งานในรายวิชา', 'Assignments')} value={data.myAssign.length} sub={tr(`${data.pending.length} รายการต้องดำเนินการ`, `${data.pending.length} need action`)} tone="indigo" trend={[3,4,4,6,5,7,data.myAssign.length]} onClick={() => nav('/app/assignments')} />
         <StatCard icon={<FolderKanban size={18} />} label={tr('โปรเจกต์ใน Portfolio', 'Portfolio projects')} value={data.projects.length} sub={`${data.projects.filter(p => p.showcase).length} Showcase`} tone="teal" onClick={() => nav('/app/portfolio')} />
         <StatCard icon={<BadgeCheck size={18} />} label={tr('หลักฐานทักษะ', 'Skill evidence')} value={data.ev} sub={tr('ไม่รวมที่ระบุเอง (self-reported)', 'excluding self-reported')} tone="purple" onClick={() => nav('/app/skills')} />
       </div>
@@ -57,9 +59,8 @@ export default function StudentDashboard() {
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2" title={<span className="flex items-center gap-2"><Compass size={18} className="text-violet2" />{tr('สายงานที่แนะนำ', 'Recommended careers')}</span>} actions={<Link to="/app/career" className="text-sm text-brand hover:underline">{tr('ดูทั้งหมด', 'View all')}</Link>}>
           <div className="grid gap-4 md:grid-cols-3">{data.careers.map(m => (
-            <Link key={m.career.id} to={`/app/career?q=${encodeURIComponent(m.career.titleEn)}`} className="rounded-xl border border-slate-200 p-4 transition hover:border-brand dark:border-slate-700">
-              <div className="flex items-center justify-between"><p className="font-semibold leading-tight">{lang === 'th' ? m.career.title : m.career.titleEn}</p><Badge tone={m.score >= 60 ? 'green' : 'blue'}>{m.score}%</Badge></div>
-              <div className="mt-3"><Progress value={m.score} tone={m.score >= 60 ? 'green' : 'blue'} label="match" /></div>
+            <Link key={m.career.id} to={`/app/career?q=${encodeURIComponent(m.career.titleEn)}`} className="rounded-xl border border-violet-200/60 bg-white/50 p-4 transition hover:-translate-y-0.5 hover:border-violet2 hover:shadow-glow dark:border-white/10 dark:bg-white/5">
+              <div className="flex items-center justify-between gap-2"><p className="font-semibold leading-tight">{lang === 'th' ? m.career.title : m.career.titleEn}</p><MatchScoreRing value={m.score} size={56} label="match" /></div>
               <p className="mt-2 text-xs text-slate-500">{m.reason}</p>
             </Link>))}</div>
           <p className="mt-3 text-[11px] text-slate-500">{tr('คะแนน = ความเข้ากันได้ของโปรไฟล์ ไม่ใช่ความน่าจะเป็นในการได้งาน และไม่ใช่คะแนนความสามารถรวม', 'Score = profile compatibility, not employment probability or an overall ability score.')}</p>

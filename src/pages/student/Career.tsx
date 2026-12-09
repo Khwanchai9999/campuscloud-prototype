@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Bookmark, BookmarkCheck, Bot, Building2, Compass, ExternalLink, Globe, History, Info, MapPin, Rocket, Search, Target, TrendingUp, Briefcase, Map as MapIcon, ChevronDown, CheckCircle2 } from 'lucide-react'
 import { useApp, useUser } from '../../lib/store'
 import { Badge, Card, Check, Drawer, Empty, Notice, PageHeader, PageSkeleton, Progress, SearchBox, Select, Tabs, useFakeLoad, Field, Help } from '../../components/ui'
+import { MatchScoreRing } from '../../components/aurora'
 import { evidenceCredit, matchCareer, matchOpportunity, recommendCareers, studentSkillMap } from '../../lib/engine'
 import { CAREER_CATS } from '../../lib/catalog'
 import { fmtDate, daysLeft } from '../../lib/util'
@@ -41,20 +42,31 @@ export default function Career() {
 }
 
 function Recommended({ recs, onGap, initialQ }: { recs: ReturnType<typeof recommendCareers>; onGap: (c: Career) => void; initialQ: string }) {
-  const { db, tr, lang } = useApp(); const me = useUser(); const [q, setQ] = useState(initialQ); const [cat, setCat] = useState(''); const [open, setOpen] = useState<string | null>(null)
+  const { db, tr, lang } = useApp(); const me = useUser(); const [q, setQ] = useState(initialQ); const [cat, setCat] = useState(''); const [open, setOpen] = useState<string | null>(null); const [cmp, setCmp] = useState<string[]>([])
   const list = recs.filter(m => (!cat || m.career.cat === cat) && (!q || (m.career.title + m.career.titleEn + m.career.desc).toLowerCase().includes(q.toLowerCase())))
   const sk = (id: string) => db.skills.find(s => s.id === id)?.name ?? id
   const projCount = db.projects.filter(p => p.studentId === me.id && !p.archived).length
   return (
     <div>
+      <CoachHints recs={recs} />
       <Notice tone="blue" title={tr('คะแนนนี้คืออะไร?', 'What does the score mean?')}>{tr('เป็น "ความเข้ากันได้ของโปรไฟล์" คำนวณแบบกำหนดผลได้ (deterministic) จากหลักฐานทักษะ 55% · ทักษะแนะนำ 10% · ความสนใจ 20% · โปรเจกต์ที่เกี่ยวข้อง 15% — ไม่ใช่ความน่าจะเป็นของการได้งาน และ "ยังไม่มีหลักฐาน" ไม่เท่ากับ "ไม่มีความสามารถ"', 'It is "profile compatibility", computed deterministically: required-skill evidence 55% · recommended skills 10% · interests 20% · relevant projects 15%. Not employment probability; no evidence ≠ no ability.')}</Notice>
       <div className="my-4 flex flex-wrap gap-3"><SearchBox className="min-w-[14rem] flex-1" value={q} onChange={setQ} placeholder={tr('ค้นหาสายงาน…', 'Search careers…')} /><div className="w-52"><Select aria-label="category" value={cat} onChange={e => setCat(e.target.value)}><option value="">{tr('ทุกกลุ่มสายงาน', 'All areas')}</option>{CAREER_CATS.map(c => <option key={c}>{c}</option>)}</Select></div></div>
+
+      {cmp.length >= 2 && (
+        <div className="card mb-4 animate-fadeIn overflow-x-auto p-4"><div className="mb-2 flex items-center justify-between"><h3 className="font-semibold">{tr('เปรียบเทียบสายงาน', 'Career comparison')}</h3><button className="btn-ghost btn-sm" onClick={() => setCmp([])}>{tr('ล้าง', 'Clear')}</button></div>
+          <table className="w-full min-w-[520px] text-sm"><thead><tr><th className="th" />{cmp.map(id => { const m = recs.find(r => r.career.id === id)!; return <th key={id} className="th">{lang === 'th' ? m.career.title : m.career.titleEn}</th> })}</tr></thead>
+            <tbody>
+              <tr><td className="td muted">{tr('ความเข้ากันได้', 'Compatibility')}</td>{cmp.map(id => <td key={id} className="td"><MatchScoreRing value={recs.find(r => r.career.id === id)!.score} size={52} /></td>)}</tr>
+              <tr><td className="td muted">{tr('ทักษะที่มีหลักฐาน', 'Evidence-backed')}</td>{cmp.map(id => <td key={id} className="td">{recs.find(r => r.career.id === id)!.matching.length}</td>)}</tr>
+              <tr><td className="td muted">{tr('ทักษะที่ยังขาด', 'Missing')}</td>{cmp.map(id => <td key={id} className="td">{recs.find(r => r.career.id === id)!.missing.map(s => s.name).join(', ') || '—'}</td>)}</tr>
+            </tbody></table>
+          <p className="mt-2 text-[11px] text-slate-500">{tr('เป็นการเทียบความเข้ากันได้ของโปรไฟล์ ไม่ใช่ความน่าจะเป็นในการได้งาน', 'Compares profile compatibility only, not hiring probability.')}</p></div>)}
       {list.length === 0 ? <Empty title={tr('ไม่พบสายงาน', 'No careers found')} /> : <div className="grid gap-4 lg:grid-cols-2">{list.map(m => {
         const c = m.career; const isOpen = open === c.id
         return (
           <article key={c.id} className="card p-5">
             <div className="flex items-start justify-between gap-3"><div><Badge tone={c.origin === 'research' ? 'purple' : 'slate'}>{c.cat}{c.origin === 'research' ? ' · ' + tr('จากงานวิจัยที่อนุมัติ', 'from approved research') : ''}</Badge><h3 className="mt-2 text-lg font-semibold">{lang === 'th' ? c.title : c.titleEn}</h3><p className="text-xs text-slate-500">{lang === 'th' ? c.titleEn : c.title}</p></div>
-              <div className="text-center"><div className={`flex h-16 w-16 items-center justify-center rounded-full border-4 text-lg font-bold ${m.score >= 60 ? 'border-ok text-ok' : m.score >= 35 ? 'border-brand text-brand' : 'border-slate-300 text-slate-500'}`}>{m.score}%</div><p className="mt-1 text-[10px] text-slate-500">{tr('ความเข้ากันได้', 'compatibility')}</p></div></div>
+              <div className="text-center"><MatchScoreRing value={m.score} size={72} label="compatibility" /><p className="mt-1 text-[10px] text-slate-500">{tr('ความเข้ากันได้', 'compatibility')}</p></div></div>
             <p className="muted mt-2">{c.desc}</p>
             <div className="mt-3 space-y-2 text-xs">
               <div><span className="text-slate-500">{tr('ทักษะที่เกี่ยวข้อง: ', 'Relevant skills: ')}</span>{c.required.map(k => <Badge key={k} className="mr-1" tone="slate">{sk(k)}</Badge>)}</div>
@@ -66,7 +78,7 @@ function Recommended({ recs, onGap, initialQ }: { recs: ReturnType<typeof recomm
             <p className="mt-3 rounded-lg bg-slate-50 p-2.5 text-sm dark:bg-slate-800/60"><b>{tr('เหตุผลที่แนะนำ: ', 'Why: ')}</b>{m.reason}</p>
             <button onClick={() => setOpen(isOpen ? null : c.id)} aria-expanded={isOpen} className="mt-3 flex items-center gap-1 text-sm font-medium text-brand">{tr('ดูที่มาของคะแนน', 'How this score was computed')}<ChevronDown size={14} className={isOpen ? 'rotate-180' : ''} /></button>
             {isOpen && <ul className="mt-2 space-y-2.5">{m.factors.map(f => <li key={f.key}><div className="mb-1 flex justify-between text-xs"><span>{f.label} <span className="text-slate-400">(น้ำหนัก {f.weight}%)</span></span><b>+{Math.round(f.weight * f.value)}</b></div><Progress value={f.value * 100} label={f.label} /><p className="mt-0.5 text-[11px] text-slate-500">{f.detail}</p></li>)}</ul>}
-            <div className="mt-4 flex flex-wrap gap-2"><button className="btn-primary btn-sm" onClick={() => onGap(c)}><Target size={14} />Skill gap</button></div>
+            <div className="mt-4 flex flex-wrap gap-2"><button className="btn-primary btn-sm" onClick={() => onGap(c)}><Target size={14} />Skill gap</button><button className="btn-outline btn-sm" aria-pressed={cmp.includes(c.id)} onClick={() => setCmp(x => x.includes(c.id) ? x.filter(i => i !== c.id) : x.length >= 3 ? x : [...x, c.id])}>{cmp.includes(c.id) ? tr('✓ เลือกเปรียบเทียบ', '✓ Comparing') : tr('เปรียบเทียบ', 'Compare')}</button></div>
           </article>) })}</div>}
     </div>
   )
@@ -233,6 +245,25 @@ function Saved() {
       {opps.length > 0 && <Card title={tr('ตำแหน่งที่บันทึก', 'Saved opportunities')}><ul className="divide-y divide-slate-100 dark:divide-slate-800">{opps.map(o => <li key={o.id} className="flex items-center justify-between gap-3 py-3"><button className="text-left" onClick={() => setOpen(o)}><p className="font-medium">{o.title}</p><p className="text-xs text-slate-500">{db.companies.find(c => c.id === o.companyId)?.name} · {SRC[o.source][lang === 'th' ? 0 : 2]}{o.status !== 'published' && ' · ' + tr('ไม่เปิดรับแล้ว', 'no longer open')}</p></button><button className="btn-ghost btn-sm" onClick={() => { update(d => { d.saved.opps = d.saved.opps.filter(s => !(s.studentId === me.id && s.oppId === o.id)) }); toast(tr('นำออกแล้ว', 'Removed'), 'info') }}>{tr('นำออก', 'Remove')}</button></li>)}</ul></Card>}
       {cos.length > 0 && <Card title={tr('บริษัทที่บันทึก', 'Saved companies')}><ul className="divide-y divide-slate-100 dark:divide-slate-800">{cos.map(c => <li key={c.id} className="flex items-center justify-between py-3"><span><b>{c.name}</b> <span className="text-xs text-slate-500">{c.industry}</span></span><button className="btn-ghost btn-sm" onClick={() => update(d => { d.saved.companies = d.saved.companies.filter(s => !(s.studentId === me.id && s.companyId === c.id)) })}>{tr('นำออก', 'Remove')}</button></li>)}</ul></Card>}
       {open && <OppDrawer o={open} onClose={() => setOpen(null)} saved toggle={() => { update(d => { d.saved.opps = d.saved.opps.filter(s => !(s.studentId === me.id && s.oppId === open.id)) }); setOpen(null) }} />}
+    </div>
+  )
+}
+
+
+/** Contextual coach suggestions + fictional alumni examples, derived deterministically from the student's current data */
+function CoachHints({ recs }: { recs: ReturnType<typeof recommendCareers> }) {
+  const { db, tr, lang } = useApp(); const top = recs[0]; if (!top) return null
+  const need = [...top.missing, ...top.unverified].slice(0, 3)
+  const alumni = [0, 1].map(i => { const names = ['คุณเอ (สมมติ)', 'คุณบี (สมมติ)']; const en = ['Alumnus A (fictional)', 'Alumnus B (fictional)']; return { n: lang === 'th' ? names[i] : en[i], path: top.career.required.slice(0, 3 + i).map(k => db.skills.find(s => s.id === k)?.name).filter(Boolean).join(' → '), yr: 2 + i } })
+  return (
+    <div className="mb-4 grid gap-4 lg:grid-cols-2">
+      <div className="card p-4"><p className="mb-2 flex items-center gap-2 text-sm font-semibold"><Bot size={16} className="text-violet2" />{tr('AI Coach แนะนำตอนนี้ (จำลอง)', 'AI Coach suggests now (simulated)')}</p>
+        <ul className="space-y-1.5 text-sm"><li>{tr('สายงานเด่นของคุณตอนนี้:', 'Your top match now:')} <b>{lang === 'th' ? top.career.title : top.career.titleEn}</b></li>
+          {need.map(s => <li key={s.id}><Link className="text-brand hover:underline" to={`/app/skills?q=${encodeURIComponent(s.name)}`}>{tr(`เพิ่มหลักฐานทักษะ ${s.name}`, `Add evidence for ${s.name}`)}</Link></li>)}{need.length === 0 && <li className="text-ok">{tr('หลักฐานครบสำหรับทักษะที่จำเป็น', 'Evidence covers the required skills')}</li>}</ul>
+        <p className="mt-2 text-[11px] text-slate-500">{tr('คำแนะนำคำนวณจากข้อมูลปัจจุบันของคุณ และเปลี่ยนเมื่อคุณเพิ่มหลักฐาน', 'Computed from your current data; updates when you add evidence.')}</p></div>
+      <div className="card p-4"><p className="mb-2 text-sm font-semibold">{tr('ตัวอย่างเส้นทางศิษย์เก่า (ข้อมูลสมมติ)', 'Alumni path examples (fictional data)')}</p>
+        <ul className="space-y-2 text-sm">{alumni.map(a => <li key={a.n}><b>{a.n}</b> — {a.path} · {tr(`ใช้เวลา ~${a.yr} ปี`, `~${a.yr} years`)}</li>)}</ul>
+        <p className="mt-2 text-[11px] text-slate-500">{tr('ไม่ใช่บุคคลจริง และไม่ใช่การรับประกันผลลัพธ์', 'Not real people and not a guarantee of outcomes.')}</p></div>
     </div>
   )
 }

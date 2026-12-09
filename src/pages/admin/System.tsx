@@ -4,6 +4,7 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, Res
 import { Activity, Briefcase, Cloud, Database, GraduationCap, HardDrive, Sparkles, Users } from 'lucide-react'
 import { useApp } from '../../lib/store'
 import { Badge, Card, DemoTag, Notice, PageHeader, PageSkeleton, StatCard, useFakeLoad } from '../../components/ui'
+import { HeroArt, StatusPulse, ResourceMeter } from '../../components/aurora'
 import { hash, relTime } from '../../lib/util'
 
 const COLORS = ['#2563EB', '#4F46E5', '#7C3AED', '#06B6D4', '#0D9488', '#F59E0B', '#EF4444']
@@ -31,6 +32,13 @@ export default function System() {
         <StatCard icon={<Sparkles size={18} />} label={tr('ผลวิจัยรอตรวจ', 'Research pending')} value={db.research.filter(r => r.status === 'pending').length} tone="purple" />
         <StatCard icon={<Activity size={18} />} label={tr('การสร้างที่ล้มเหลว', 'Failed builds')} value={db.deployments.filter(x => x.status === 'failed').length} tone="red" />
       </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ResourceMeter label="CPU (simulated)" used={22 + (hash('cpu' + db.deployments.length) % 40)} max={100} unit="%" icon={<Activity size={18} />} />
+        <ResourceMeter label="RAM (simulated)" used={35 + (hash('ram' + db.deployments.length) % 40)} max={100} unit="%" icon={<Database size={18} />} />
+        <ResourceMeter label={tr('พื้นที่เก็บข้อมูล', 'Storage')} used={Math.round(d.storage)} max={db.quota.maxStorageMB * 10} unit=" MB" icon={<HardDrive size={18} />} />
+        <ResourceMeter label={tr('งาน Build ที่รอ', 'Queued builds')} used={db.deployments.filter(x => ['queued', 'building'].includes(x.status)).length} max={db.quota.concurrentBuilds} icon={<Cloud size={18} />} />
+      </div>
+      <p className="-mt-3 flex items-center gap-2 text-xs text-slate-500"><StatusPulse />{tr('ตัวเลขทรัพยากรเป็นการจำลอง ไม่ใช่การวัดจากเซิร์ฟเวอร์จริง', 'Resource figures are simulated, not measured from real servers.')} <Link className="text-brand hover:underline" to="/app/infra?tab=topology">{tr('ดูแผนผังเซิร์ฟเวอร์', 'View server topology')}</Link></p>
       <div className="grid gap-6 lg:grid-cols-3">
         <Card title={tr('Build และผู้ใช้ต่อวัน (จำลอง)', 'Builds & users / day (simulated)')} className="lg:col-span-2"><div className="h-64" role="img" aria-label="Area chart of simulated builds and users"><ResponsiveContainer width="100%" height="100%"><AreaChart data={d.days} margin={{ left: -20 }}><CartesianGrid strokeDasharray="3 3" strokeOpacity={0.3} /><XAxis dataKey="d" tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 11 }} /><Tooltip /><Area dataKey="users" stroke="#06B6D4" fill="#06B6D433" name="users" /><Area dataKey="builds" stroke="#4F46E5" fill="#4F46E533" name="builds" /></AreaChart></ResponsiveContainer></div></Card>
         <Card title={tr('สถานะ Deployment', 'Deployment status')}><div className="h-64" role="img" aria-label="Pie chart of deployment status"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={d.byStatus} dataKey="value" nameKey="name" innerRadius={45} outerRadius={80} label>{d.byStatus.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}</Pie><Tooltip /></PieChart></ResponsiveContainer></div></Card>

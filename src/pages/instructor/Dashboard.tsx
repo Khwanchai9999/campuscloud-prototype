@@ -4,6 +4,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { BadgeCheck, BookOpen, ClipboardCheck, FileUp, FolderOpen, GraduationCap, Plus, Users } from 'lucide-react'
 import { useApp, useUser } from '../../lib/store'
 import { Badge, Card, Empty, Modal, PageSkeleton, SearchSelect, StatCard, Thumb, useFakeLoad, StatusBadge } from '../../components/ui'
+import { HeroArt, AnimatedCounter, MatchScoreRing } from '../../components/aurora'
 import { evidenceCredit } from '../../lib/engine'
 import { fmtDate, relTime } from '../../lib/util'
 
@@ -20,7 +21,9 @@ export default function InstructorDashboard() {
     const vr = db.verifyRequests.filter(v => v.instructorId === me.id && v.status === 'pending')
     const cats = db.skillCats.map(c => ({ name: c.name.split(' (')[0].replace('Software Development', 'Software').replace('Business & Management', 'Business').replace('AI & Machine Learning', 'AI/ML'), n: studentIds.filter(sid => db.studentSkills.some(s => s.studentId === sid && db.skills.find(k => k.id === s.skillId)?.cat === c.id && evidenceCredit(s) >= 0.7)).length }))
     const byYear = Object.entries(db.hist.reduce<Record<number, number>>((a, h) => { a[h.year] = (a[h.year] ?? 0) + 1; return a }, {})).map(([y, n]) => ({ y, n })).sort((a, b) => +a.y - +b.y)
-    return { courses, studentIds, asg, waiting, recent, vr, cats, byYear }
+    const funnel = courses.map(c => { const ids = asg.filter(a => a.courseId === c.id).map(a => a.id); const ss = subs.filter(x => ids.includes(x.assignmentId)); return { code: c.code, graded: ss.filter(x => x.status === 'graded').length, waiting: ss.filter(x => ['submitted', 'late'].includes(x.status)).length, draft: ss.filter(x => ['draft', 'returned'].includes(x.status)).length } })
+    const recvd = subs.filter(x => ['submitted', 'late', 'graded'].includes(x.status)).length; const pctGraded = recvd ? Math.round((subs.filter(x => x.status === 'graded').length / recvd) * 100) : 0
+    return { courses, studentIds, asg, waiting, recent, vr, cats, byYear, funnel, pctGraded }
   }, [db, me.id])
   if (loading) return <PageSkeleton />
   const qa = [
@@ -30,7 +33,7 @@ export default function InstructorDashboard() {
   ]
   return (
     <div className="space-y-6">
-      <section className="rounded-3xl bg-gradient-to-r from-violet2 via-indigo2 to-brand p-6 text-white sm:p-8"><p className="text-sm text-violet-100">{tr('ยินดีต้อนรับอาจารย์', 'Welcome, instructor')}</p><h1 className="mt-1 text-2xl font-bold sm:text-3xl">{lang === 'th' ? me.name : me.nameEn}</h1><p className="mt-1 text-violet-100">{tr(`วันนี้มี ${d.waiting.length} งานรอตรวจและ ${d.vr.length} คำขอยืนยันทักษะ`, `${d.waiting.length} submissions to grade and ${d.vr.length} verification requests`)}</p></section>
+      <section className="hero-aurora noise relative overflow-hidden rounded-3xl p-6 text-white shadow-glow sm:p-8"><HeroArt className="absolute -bottom-3 right-4 hidden w-[300px] lg:block" /><div className="relative lg:pr-[300px]"><p className="text-sm text-violet-100">{tr('ยินดีต้อนรับอาจารย์', 'Welcome, instructor')}</p><h1 className="mt-1 text-2xl font-bold sm:text-3xl">{lang === 'th' ? me.name : me.nameEn}</h1><p className="mt-1 text-violet-100">{tr(`วันนี้มี ${d.waiting.length} งานรอตรวจและ ${d.vr.length} คำขอยืนยันทักษะ`, `${d.waiting.length} submissions to grade and ${d.vr.length} verification requests`)}</p></div></section>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard icon={<GraduationCap size={18} />} label={tr('รายวิชาที่สอน', 'Courses')} value={d.courses.length} onClick={() => nav('/app/courses')} />
         <StatCard icon={<Users size={18} />} label={tr('นักศึกษา', 'Students')} value={d.studentIds.length} tone="teal" />
@@ -42,6 +45,12 @@ export default function InstructorDashboard() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title={tr('ภาพรวมทักษะของนักศึกษา (จำนวนคนที่มีหลักฐาน)', 'Skill overview (students with evidence)')}><div className="h-64" role="img" aria-label="Bar chart of students with evidenced skills per category"><ResponsiveContainer width="100%" height="100%"><BarChart data={d.cats} margin={{ left: -20 }}><CartesianGrid strokeDasharray="3 3" strokeOpacity={0.3} /><XAxis dataKey="name" tick={{ fontSize: 10 }} interval={0} angle={-25} textAnchor="end" height={60} /><YAxis allowDecimals={false} tick={{ fontSize: 11 }} /><Tooltip /><Bar dataKey="n" fill="#4F46E5" radius={[6, 6, 0, 0]} name={tr('นักศึกษา', 'Students')} /></BarChart></ResponsiveContainer></div></Card>
         <Card title={tr('สถิติฝึกงานย้อนหลัง (ข้อมูลสาธิต)', 'Historical internship stats (demo)')}><div className="h-64" role="img" aria-label="Historical internships by year"><ResponsiveContainer width="100%" height="100%"><BarChart data={d.byYear} margin={{ left: -20 }}><CartesianGrid strokeDasharray="3 3" strokeOpacity={0.3} /><XAxis dataKey="y" tick={{ fontSize: 11 }} /><YAxis allowDecimals={false} tick={{ fontSize: 11 }} /><Tooltip /><Bar dataKey="n" fill="#0D9488" radius={[6, 6, 0, 0]} name={tr('บันทึกฝึกงาน', 'Records')} /></BarChart></ResponsiveContainer></div><p className="muted">{tr('ข้อมูลย้อนหลัง ไม่ใช่ตำแหน่งเปิดรับ', 'Historical data — not current openings.')}</p></Card>
+      </div>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2" title={tr('คิวประเมินงาน และสถานะการส่งแยกตามรายวิชา', 'Assessment queue & submission status by course')}>
+          <div className="h-60" role="img" aria-label="Stacked bar chart of submission status per course"><ResponsiveContainer width="100%" height="100%"><BarChart data={d.funnel} margin={{ left: -20 }}><CartesianGrid strokeDasharray="3 3" strokeOpacity={0.3} /><XAxis dataKey="code" fontSize={11} /><YAxis allowDecimals={false} fontSize={11} /><Tooltip /><Bar dataKey="graded" stackId="a" name={tr('ตรวจแล้ว', 'Graded')} fill="#22C55E" /><Bar dataKey="waiting" stackId="a" name={tr('รอตรวจ', 'Waiting')} fill="#F59E0B" /><Bar dataKey="draft" stackId="a" name={tr('ฉบับร่าง/แก้ไข', 'Draft/revise')} fill="#8B5CF6" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div>
+        </Card>
+        <Card title={tr('ความคืบหน้าการตรวจ', 'Grading progress')}><div className="flex flex-col items-center gap-3"><MatchScoreRing value={d.pctGraded} size={96} label="graded" /><p className="muted text-center">{tr('สัดส่วนงานที่ส่งแล้วและตรวจเสร็จ', 'Share of received work already graded')}</p><p className="text-2xl font-bold"><AnimatedCounter value={d.waiting.length} /> <span className="text-sm font-normal text-slate-500">{tr('รายการรอตรวจ', 'waiting')}</span></p><Link to="/app/assessment" className="btn-primary btn-sm">{tr('ไปที่ศูนย์ประเมิน', 'Open assessment center')}</Link></div></Card>
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
         <Card title={tr('งานที่ส่งล่าสุด', 'Recently submitted')} className="lg:col-span-2" actions={<Link className="text-sm text-brand hover:underline" to="/app/assessment">{tr('ทั้งหมด', 'All')}</Link>}>

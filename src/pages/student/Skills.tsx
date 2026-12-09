@@ -4,6 +4,7 @@ import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, Responsi
 import { BadgeCheck, Edit3, Heart, Loader2, Paperclip, Plus, Search, ShieldCheck, Sparkles, Trash2, UserCheck, Info, CheckCircle2, Circle } from 'lucide-react'
 import { useApp, useUser } from '../../lib/store'
 import { Badge, Card, Check, ChipSelect, Drawer, Empty, Field, Modal, Notice, PageHeader, PageSkeleton, Progress, SearchBox, SearchSelect, Select, StatCard, TextArea, TextInput, useConfirm, useFakeLoad } from '../../components/ui'
+import { SkillGalaxy, SkillRadar } from '../../components/SkillViz'
 import { evidenceCredit, LEVEL_CRITERIA, skillLevel, suggestSkills } from '../../lib/engine'
 import { CAREER_CATS, EV_TH } from '../../lib/catalog'
 import { attachSkillEvidence, pushNotif } from '../../lib/actions'
@@ -17,6 +18,7 @@ const EV_TONE: Record<EvType, 'slate' | 'blue' | 'green' | 'purple' | 'amber' | 
 export default function Skills() {
   const { db, update, tr, lang, toast } = useApp(); const me = useUser(); const [sp, setSp] = useSearchParams()
   const [q, setQ] = useState(sp.get('q') ?? ''); const [cat, setCat] = useState(''); const [lvl, setLvl] = useState(''); const [evf, setEvf] = useState('')
+  const [gq, setGq] = useState(''); const [gc, setGc] = useState('')
   const [open, setOpen] = useState<string | null>(null); const [add, setAdd] = useState(false); const [interests, setInterests] = useState(false); const [analyze, setAnalyze] = useState(false)
   const loading = useFakeLoad(300)
   useEffect(() => { if (sp.get('analyze')) { setAnalyze(true); const n = new URLSearchParams(sp); n.delete('analyze'); setSp(n, { replace: true }) } }, [sp]) // eslint-disable-line
@@ -34,6 +36,17 @@ export default function Skills() {
     <div>
       <PageHeader icon={<BadgeCheck size={20} />} title={tr('ทักษะของฉัน — Skill Passport', 'My Skills — Skill Passport')} desc={tr('โปรไฟล์ทักษะที่อิงหลักฐาน: แยกระหว่าง "เทคโนโลยีที่พบในโปรเจกต์" กับ "ความสามารถที่ยืนยันแล้ว"', 'An evidence-based profile that separates "technology found in projects" from "demonstrated proficiency".')}
         actions={<><button className="btn-outline" onClick={() => setInterests(true)}><Heart size={16} />{tr('อัปเดตความสนใจ', 'Update interests')}</button><button className="btn-outline" onClick={() => setAnalyze(true)}><Sparkles size={16} />{tr('วิเคราะห์โปรไฟล์ของฉัน', 'Analyze my profile')}</button><button className="btn-primary" onClick={() => setAdd(true)}><Plus size={16} />{tr('เพิ่มทักษะ', 'Add skill')}</button></>} />
+      <div className="mb-5 grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2" title={tr('Skill Galaxy — แผนที่ทักษะของฉัน', 'Skill Galaxy — my skill map')}>
+          <div className="mb-3 flex flex-wrap items-center gap-2"><SearchBox className="min-w-[10rem] flex-1" value={gq} onChange={setGq} placeholder={tr('ค้นหาในแผนที่…', 'Search the map…')} />
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="category filter">{[['', tr('ทั้งหมด', 'All')], ...db.skillCats.filter(c => mine.some(s => db.skills.find(k => k.id === s.skillId)?.cat === c.id)).map(c => [c.id, lang === 'th' ? c.name : c.nameEn])].map(([id, l]) => <button key={id} aria-pressed={gc === id} onClick={() => setGc(id)} className={`rounded-full border px-2.5 py-1 text-xs ${gc === id ? 'border-violet2 bg-violet2 text-white' : ''}`} style={{ borderColor: gc === id ? undefined : 'var(--border)' }}>{l}</button>)}</div></div>
+          <SkillGalaxy skills={mine.map(s => { const k = db.skills.find(x => x.id === s.skillId)!; return { id: k.id, name: k.name, cat: k.cat, level: skillLevel(s), evidence: s.evidences.filter(e => e.confirmed && e.type !== 'self').length } }).filter(g => (!gc || g.cat === gc) && (!gq || g.name.toLowerCase().includes(gq.toLowerCase())))} onPick={id => setOpen(id)} />
+        </Card>
+        <Card title={tr('เรดาร์ทักษะที่มีหลักฐาน', 'Evidence radar')}>
+          <div className="flex justify-center text-slate-700 dark:text-slate-200"><SkillRadar data={Array.from(new Set(mine.map(s => db.skills.find(k => k.id === s.skillId)!.cat))).map(c => ({ label: c, value: mine.filter(s => db.skills.find(k => k.id === s.skillId)!.cat === c && evidenceCredit(s) > 0).length }))} /></div>
+          <p className="muted mt-1 text-center">{tr('จำนวนทักษะที่มีหลักฐานต่อหมวด', 'Evidence-backed skills per category')}</p>
+        </Card>
+      </div>
       <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard icon={<BadgeCheck size={18} />} label={tr('ทักษะในพาสปอร์ต', 'Skills in passport')} value={mine.length} />
         <StatCard icon={<Paperclip size={18} />} label={tr('มีหลักฐานรองรับ', 'With supporting evidence')} value={`${withEv.length}/${mine.length}`} sub={tr('ไม่นับที่ระบุเอง', 'excluding self-reported')} tone="teal" />
@@ -91,6 +104,7 @@ function SkillDrawer({ skillId, onClose }: { skillId: string; onClose: () => voi
   const lv = skillLevel(ss); const ev = ss?.evidences.filter(e => e.confirmed) ?? []
   const projects = Array.from(new Set(ev.filter(e => e.projectId).map(e => e.projectId!))).map(id => db.projects.find(p => p.id === id)).filter(Boolean)
   const req = db.verifyRequests.filter(v => v.studentId === me.id && v.skillId === skillId)
+  const names = [k.name, ...k.aliases].map(x => x.toLowerCase()); const suggestedProj = db.projects.filter(p => p.studentId === me.id && !p.archived && !projects.some(x => x?.id === p.id) && p.tech.some(t => names.includes(t.toLowerCase())))
   const limits = !ss ? [] : [!ev.some(e => e.type !== 'self') && tr('มีเพียงการระบุโดยนักศึกษา — ยังไม่มีหลักฐานโครงงานหรือการประเมิน', 'Self-reported only — no project or assessment evidence yet'), !ev.some(e => e.type === 'verified') && tr('ยังไม่ได้รับการยืนยันจากอาจารย์', 'Not yet verified by an instructor'), projects.some(p => p!.type === 'team') && tr('มีหลักฐานจากงานทีม — ประเมินเฉพาะส่วนที่ระบุว่าเป็นของคุณ', 'Includes team work — only your stated part is considered'), ev.length === 1 && tr('มีหลักฐานเพียงชิ้นเดียว', 'Only one piece of evidence')].filter(Boolean) as string[]
   const remove = async () => { if (await ask({ title: tr('ลบทักษะนี้?', 'Remove this skill?'), danger: true, confirmLabel: tr('ลบ', 'Remove'), body: tr('หลักฐานทั้งหมดของทักษะนี้จะถูกลบออกจาก Skill Passport (โปรเจกต์ใน Portfolio ยังอยู่)', 'All evidence for this skill is removed from your passport (portfolio projects remain).') })) { update(d => { d.studentSkills = d.studentSkills.filter(s => !(s.studentId === me.id && s.skillId === skillId)); d.projects.forEach(p => { if (p.studentId === me.id) p.confirmedSkillIds = p.confirmedSkillIds.filter(x => x !== skillId) }) }); toast(tr('ลบทักษะแล้ว', 'Skill removed')); onClose() } }
   return (
@@ -103,6 +117,9 @@ function SkillDrawer({ skillId, onClose }: { skillId: string; onClose: () => voi
           <h3 className="mb-2 mt-5 text-sm font-semibold">{tr('หลักฐาน', 'Evidence')} ({ev.length})</h3>
           <ul className="space-y-2">{ev.map(e => { const p = e.projectId ? db.projects.find(x => x.id === e.projectId) : undefined; return (
             <li key={e.id} className="rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700"><div className="flex items-center justify-between"><Badge tone={EV_TONE[e.type]}>{EV_TH[e.type]}</Badge><span className="text-xs text-slate-400">{fmtDate(e.date, lang)}</span></div><p className="mt-1">{e.note}</p>{p && <p className="mt-1 text-xs text-slate-500">{tr('โปรเจกต์:', 'Project:')} <Link className="text-brand hover:underline" to={`/app/portfolio?q=${encodeURIComponent(p.title)}`}>{p.title}</Link>{p.type === 'team' && <Badge tone="purple" className="ml-1">Team</Badge>}</p>}{e.by && <p className="mt-1 text-xs text-slate-500">{tr('โดย', 'By')} {db.users.find(u => u.id === e.by)?.name ?? e.by}</p>}</li>) })}</ul>
+          {ev.length > 1 && <><h3 className="mb-2 mt-5 text-sm font-semibold">{tr('ไทม์ไลน์หลักฐาน', 'Evidence timeline')}</h3><ol className="relative ml-2 space-y-2 border-l-2 border-violet-200 pl-4 dark:border-white/15">{[...ev].sort((a, b) => +new Date(a.date) - +new Date(b.date)).map(e => <li key={e.id} className="relative text-xs"><span className="absolute -left-[22px] top-1 h-2.5 w-2.5 rounded-full bg-violet2" /><b>{fmtDate(e.date, lang)}</b> · {EV_TH[e.type]}{e.note ? ` — ${e.note}` : ''}</li>)}</ol></>}
+          {projects.length > 0 && <><h3 className="mb-1 mt-5 text-sm font-semibold">{tr('โปรเจกต์ที่เกี่ยวข้อง', 'Related projects')}</h3><div className="flex flex-wrap gap-2">{projects.map(p => <Link key={p!.id} to={`/app/portfolio?q=${encodeURIComponent(p!.title)}`} className="btn-outline btn-sm">{p!.title}</Link>)}</div></>}
+          {suggestedProj.length > 0 && <div className="mt-5"><Notice tone="purple" title={tr('หลักฐานที่ควรเพิ่ม', 'Suggested additional evidence')}>{tr('โปรเจกต์เหล่านี้ใช้เทคโนโลยีที่เกี่ยวข้อง แต่ยังไม่ได้ผูกเป็นหลักฐานของทักษะนี้ (คุณเป็นผู้ยืนยันเอง):', 'These projects use related technology but are not attached as evidence yet (you confirm it):')} {suggestedProj.map(p => p.title).join(', ')}</Notice></div>}
           <h3 className="mb-1 mt-5 flex items-center justify-between text-sm font-semibold">{tr('ส่วนที่ฉันทำ (Individual contribution)', 'My individual contribution')}{!edit && <button className="text-xs font-normal text-brand" onClick={() => setEdit(true)}><Edit3 size={12} className="mr-1 inline" />{tr('แก้ไข', 'Edit')}</button>}</h3>
           {edit ? <div className="space-y-2"><TextArea value={contrib} onChange={e => setContrib(e.target.value)} /><div className="flex gap-2"><button className="btn-primary btn-sm" onClick={() => { update(d => { const x = d.studentSkills.find(s => s.studentId === me.id && s.skillId === skillId); if (x) x.contribution = contrib }); setEdit(false); toast(tr('บันทึกแล้ว', 'Saved')) }}>{tr('บันทึก', 'Save')}</button><button className="btn-ghost btn-sm" onClick={() => { setEdit(false); setContrib(ss.contribution) }}>{tr('ยกเลิก', 'Cancel')}</button></div></div> : <p className="text-sm">{ss.contribution || <span className="text-slate-400">—</span>}</p>}
           {limits.length > 0 && <div className="mt-5"><Notice tone="amber" title={tr('ข้อจำกัดของหลักฐาน', 'Evidence limitations')}><ul className="list-disc pl-4">{limits.map(l => <li key={l}>{l}</li>)}</ul></Notice></div>}

@@ -19,6 +19,7 @@ export interface User {
   roadmapDone?: string[]; hue?: number
   githubConnected?: boolean; githubUser?: string
   persona?: string
+  achievements?: string[]
 }
 
 export interface Company {
@@ -72,7 +73,7 @@ export interface Project {
   files: { name: string; size: number }[]; video: string; tech: string[]; skillIds: string[]; confirmedSkillIds: string[]
   role: string; contribution: string; team: string[]; award: string; visibility: Visibility
   source: SourceKind; showcase: boolean; archived: boolean; createdAt: string
-  assignmentId?: string; submissionId?: string; evidenceNotes: string[]
+  assignmentId?: string; submissionId?: string; evidenceNotes: string[]; showcaseOrder?: number
 }
 
 export interface Skill { id: string; name: string; aliases: string[]; cat: string; desc: string; active: boolean }
@@ -114,7 +115,7 @@ export interface ProjectInboxDismiss { studentId: string; key: string }
 
 export interface DB {
   v: number
-  session: { role: Role | null; userId: string; lang: Lang; theme: 'light' | 'dark'; collapsed: boolean; remember: boolean }
+  session: { role: Role | null; userId: string; lang: Lang; theme: 'light' | 'dark'; collapsed: boolean; remember: boolean; motion?: 'full' | 'balanced' | 'reduced' }
   depts: Dept[]; users: User[]; companies: Company[]; courses: Course[]
   assignments: Assignment[]; submissions: Submission[]; deployments: Deployment[]; projects: Project[]
   skillCats: SkillCat[]; skills: Skill[]; studentSkills: StudentSkill[]; verifyRequests: VerifyRequest[]

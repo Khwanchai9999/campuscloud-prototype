@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { AlertCircle, AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, ChevronDown, Info, Search, X, Inbox, Loader2 } from 'lucide-react'
 import { cx, initials } from '../lib/util'
 import { useApp } from '../lib/store'
+import { AnimatedCounter, HeroArt, Sparkline } from './aurora'
 
 /* ---------- Badge ---------- */
 export type Tone = 'slate' | 'blue' | 'green' | 'amber' | 'red' | 'purple' | 'cyan' | 'teal' | 'indigo'
@@ -39,21 +40,26 @@ export function StatusBadge({ s }: { s: string }) {
 /* ---------- Layout bits ---------- */
 export function PageHeader({ title, desc, actions, icon }: { title: ReactNode; desc?: ReactNode; actions?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-      <div className="flex items-start gap-3">
-        {icon && <div className="mt-0.5 hidden h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand sm:flex dark:bg-brand/20">{icon}</div>}
-        <div><h1 className="h1">{title}</h1>{desc && <p className="muted mt-1 max-w-3xl">{desc}</p>}</div>
+    <header className="hero-aurora noise relative mb-6 overflow-hidden rounded-3xl p-5 text-white shadow-glow sm:p-7">
+      <div className="pointer-events-none absolute -right-10 -top-10 h-56 w-56 rounded-full bg-white/10 blur-2xl" aria-hidden />
+      <HeroArt compact className="absolute -bottom-3 right-4 hidden w-[300px] opacity-90 xl:block" />
+      <div className="relative flex flex-wrap items-center justify-between gap-4 xl:pr-[280px]">
+        <div className="flex min-w-0 items-start gap-4">
+          {icon && <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/30 bg-white/15 shadow-[0_0_24px_rgba(255,255,255,.25)] backdrop-blur sm:flex">{icon}</div>}
+          <div className="min-w-0"><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>{desc && <p className="mt-1.5 max-w-3xl text-sm text-white/85">{desc}</p>}</div>
+        </div>
+        {actions && <div className="hero-actions flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-    </div>
+    </header>
   )
 }
-export function StatCard({ icon, label, value, sub, tone = 'blue', onClick }: { icon: ReactNode; label: string; value: ReactNode; sub?: ReactNode; tone?: Tone; onClick?: () => void }) {
+export function StatCard({ icon, label, value, sub, tone = 'blue', onClick, trend }: { icon: ReactNode; label: string; value: ReactNode; sub?: ReactNode; tone?: Tone; onClick?: () => void; trend?: number[] }) {
   const Tag = onClick ? 'button' : 'div'
   return (
-    <Tag onClick={onClick} className={cx('card p-4 text-left', onClick && 'transition hover:-translate-y-0.5 hover:shadow-pop')}>
-      <div className="flex items-center justify-between"><span className="muted">{label}</span><span className={cx('flex h-9 w-9 items-center justify-center rounded-xl', TONES[tone])}>{icon}</span></div>
-      <div className="mt-2 text-2xl font-bold text-navy dark:text-white">{value}</div>
+    <Tag onClick={onClick} className={cx('card spot p-4 text-left', onClick && 'transition hover:-translate-y-0.5')}>
+      <div className="flex items-start justify-between gap-2"><span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', TONES[tone])}>{icon}</span>{trend && <Sparkline values={trend} />}</div>
+      <p className="muted mt-3">{label}</p>
+      <div className="text-2xl font-bold text-navy dark:text-white">{typeof value === 'number' ? <AnimatedCounter value={value} /> : value}</div>
       {sub && <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{sub}</div>}
     </Tag>
   )
@@ -71,15 +77,20 @@ export function Avatar({ name, hue = 220, size = 36 }: { name: string; hue?: num
 }
 export function Thumb({ hue, label, src, className }: { hue: number; label?: string; src?: string; className?: string }) {
   if (src) return <img src={src} alt={label ?? ''} className={cx('object-cover', className)} />
+  const h2 = (hue + 60) % 360
   return (
-    <div className={cx('relative overflow-hidden', className)} style={{ background: `linear-gradient(135deg, hsl(${hue} 75% 55%), hsl(${(hue + 50) % 360} 70% 40%))` }} role="img" aria-label={label}>
-      <div className="absolute inset-3 rounded-lg bg-white/15 backdrop-blur-sm"><div className="m-2 h-1.5 w-1/3 rounded bg-white/60" /><div className="mx-2 mt-1.5 h-1 w-2/3 rounded bg-white/40" /><div className="mx-2 mt-1 h-1 w-1/2 rounded bg-white/30" /></div>
+    <div className={cx('relative overflow-hidden', className)} style={{ background: `radial-gradient(120% 90% at 85% 0%, hsl(${h2} 85% 62% / .9), transparent 55%), linear-gradient(135deg, hsl(${hue} 70% 42%), hsl(${(hue + 30) % 360} 65% 24%))` }} role="img" aria-label={label}>
+      <svg viewBox="0 0 160 100" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" aria-hidden>
+        <ellipse cx="80" cy="56" rx="74" ry="20" fill="none" stroke="#fff" strokeOpacity=".28" transform="rotate(-10 80 56)" />
+        <g transform="rotate(-5 80 56)"><rect x="38" y="20" width="84" height="54" rx="5" fill="#fff" fillOpacity=".16" stroke="#fff" strokeOpacity=".45" /><rect x="44" y="27" width="30" height="4" rx="2" fill="#fff" fillOpacity=".8" /><rect x="44" y="36" width="46" height="3" rx="1.5" fill="#fff" fillOpacity=".5" /><rect x="44" y="44" width="18" height="14" rx="3" fill="#fff" fillOpacity=".3" /><rect x="66" y="44" width="18" height="14" rx="3" fill="#fff" fillOpacity=".22" /><circle cx="108" cy="52" r="9" fill="#fff" fillOpacity=".35" /></g>
+        <circle cx="16" cy="18" r="2.5" fill="#fff" fillOpacity=".8" /><circle cx="146" cy="82" r="2" fill="#fff" fillOpacity=".6" />
+      </svg>
     </div>
   )
 }
 export function Progress({ value, tone = 'blue', label }: { value: number; tone?: 'blue' | 'green' | 'amber' | 'red'; label?: string }) {
-  const c = { blue: 'bg-brand', green: 'bg-ok', amber: 'bg-warn', red: 'bg-err' }[tone]
-  return <div role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100} aria-label={label} className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"><div className={cx('h-full rounded-full transition-all duration-500', c)} style={{ width: `${Math.min(100, Math.max(0, value))}%` }} /></div>
+  const c = { blue: 'bg-gradient-to-r from-brand to-violet2', green: 'bg-gradient-to-r from-teal2 to-ok', amber: 'bg-gradient-to-r from-warn to-pinky', red: 'bg-err' }[tone]
+  return <div role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100} aria-label={label} className="h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700/60"><div className={cx('h-full rounded-full transition-all duration-1000', c)} style={{ width: `${Math.min(100, Math.max(0, value))}%` }} /></div>
 }
 export function Skeleton({ className }: { className?: string }) { return <div className={cx('skeleton', className)} aria-hidden /> }
 export function PageSkeleton() {

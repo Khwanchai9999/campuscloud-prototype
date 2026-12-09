@@ -47,7 +47,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* quota: prototype continues in memory */ }
     }, 150)
   }, [db])
-  useEffect(() => { document.documentElement.classList.toggle('dark', db.session.theme === 'dark'); document.documentElement.lang = db.session.lang }, [db.session.theme, db.session.lang])
+  useEffect(() => { document.documentElement.classList.toggle('dark', db.session.theme === 'dark'); document.documentElement.lang = db.session.lang; document.documentElement.dataset.motion = db.session.motion ?? 'balanced' }, [db.session.theme, db.session.lang, db.session.motion])
 
   const update = useCallback((fn: (d: DB) => void) => { setDb(prev => { const n = clone(prev); fn(n); return n }) }, [])
   const dismissToast = useCallback((id: string) => setToasts(t => t.filter(x => x.id !== id)), [])

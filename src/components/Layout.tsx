@@ -7,6 +7,9 @@ import {
 import { useApp } from '../lib/store'
 import { Avatar, Badge, Menu, Modal, useConfirm, Toasts } from './ui'
 import { cx, relTime } from '../lib/util'
+import { FloatingCoach } from './FloatingCoach'
+import { ACHIEVEMENTS, achievementDone } from '../lib/achievements'
+import { pushNotif } from '../lib/actions'
 import type { Role, DB } from '../lib/types'
 
 export function Logo({ light, size = 32 }: { light?: boolean; size?: number }) {
@@ -98,25 +101,60 @@ function runSearch(db: DB, role: Role, uid: string, q: string): Hit[] {
   return out.slice(0, 40)
 }
 
+interface Cmd { id: string; group: string; title: string; sub?: string; run: () => void }
+const RECENT_KEY = 'campuscloud.recent'
+const readRecent = (): string[] => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]') } catch { return [] } }
+
+/** Command palette: pages, role-aware entity search, quick actions, recent commands, full keyboard control */
 function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { db, role, tr } = useApp(); const nav = useNavigate()
-  const [q, setQ] = useState('')
-  useEffect(() => { if (!open) setQ('') }, [open])
-  const hits = useMemo(() => (role ? runSearch(db, role, db.session.userId, q) : []), [db, role, q])
-  const groups = Array.from(new Set(hits.map(h => h.group)))
+  const { db, update, role, lang, tr, logout } = useApp(); const nav = useNavigate()
+  const [q, setQ] = useState(''); const [idx, setIdx] = useState(0); const [recent, setRecent] = useState<string[]>([]); const listRef = useRef<HTMLUListElement>(null)
+  useEffect(() => { if (open) { setQ(''); setIdx(0); setRecent(readRecent()) } }, [open])
+  const cmds = useMemo<Cmd[]>(() => {
+    if (!role) return []
+    const go = (to: string) => () => nav(to)
+    const pages: Cmd[] = NAV[role].map(n => ({ id: 'page:' + n.to, group: tr('ไปที่หน้า', 'Go to'), title: lang === 'th' ? n.th : n.en, run: go(n.to) }))
+    pages.push({ id: 'page:/app/notifications', group: tr('ไปที่หน้า', 'Go to'), title: tr('การแจ้งเตือน', 'Notifications'), run: go('/app/notifications') })
+    const quick: Cmd[] = [
+      { id: 'act:theme', group: tr('คำสั่งด่วน', 'Quick actions'), title: tr('สลับธีม สว่าง/มืด', 'Toggle light/dark theme'), run: () => update(d => { d.session.theme = d.session.theme === 'dark' ? 'light' : 'dark' }) },
+      { id: 'act:lang', group: tr('คำสั่งด่วน', 'Quick actions'), title: tr('สลับภาษา ไทย/English', 'Switch language Thai/English'), run: () => update(d => { d.session.lang = d.session.lang === 'th' ? 'en' : 'th' }) },
+      { id: 'act:motion', group: tr('คำสั่งด่วน', 'Quick actions'), title: tr('สลับระดับแอนิเมชัน', 'Cycle animation intensity'), run: () => update(d => { const o = ['full', 'balanced', 'reduced'] as const; d.session.motion = o[(o.indexOf(d.session.motion ?? 'balanced') + 1) % 3] }) },
+      { id: 'act:logout', group: tr('คำสั่งด่วน', 'Quick actions'), title: tr('ออกจากระบบ', 'Sign out'), run: () => { logout(); nav('/') } },
+    ]
+    if (role === 'student') quick.unshift(
+      { id: 'act:deploy', group: tr('คำสั่งด่วน', 'Quick actions'), title: tr('สร้าง Deployment ใหม่', 'New deployment'), run: go('/app/deployments/new') },
+      { id: 'act:addproj', group: tr('คำสั่งด่วน', 'Quick actions'), title: tr('เพิ่มผลงาน Portfolio', 'Add portfolio project'), run: go('/app/portfolio?add=1') },
+      { id: 'act:analyze', group: tr('คำสั่งด่วน', 'Quick actions'), title: tr('วิเคราะห์ทักษะของฉัน', 'Analyze my skills'), run: go('/app/skills?analyze=1') })
+    const s = q.trim().toLowerCase()
+    const hits: Cmd[] = runSearch(db, role, db.session.userId, q).map((h, i) => ({ id: `hit:${h.group}:${h.to}:${i}`, group: h.group, title: h.title, sub: h.sub, run: go(h.to) }))
+    const match = (c: Cmd) => !s || (c.title + ' ' + c.group).toLowerCase().includes(s)
+    return [...pages.filter(match), ...quick.filter(match), ...hits]
+  }, [db, role, q, lang, tr, nav, update, logout])
+  const shown = !q.trim() && recent.length ? [...cmds.filter(c => recent.includes(c.id)).sort((a, b) => recent.indexOf(a.id) - recent.indexOf(b.id)).map(c => ({ ...c, group: tr('ล่าสุด', 'Recent') })), ...cmds] : cmds
+  const exec = (c: Cmd) => { try { localStorage.setItem(RECENT_KEY, JSON.stringify([c.id, ...readRecent().filter(x => x !== c.id)].slice(0, 5))) } catch { /* ignore */ } onClose(); c.run() }
+  useEffect(() => { setIdx(0) }, [q])
+  useEffect(() => { listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }) }, [idx])
+  if (!open) return null
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setIdx(i => Math.min(shown.length - 1, i + 1)) }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setIdx(i => Math.max(0, i - 1)) }
+    else if (e.key === 'Enter') { e.preventDefault(); const c = shown[idx]; if (c) exec(c) }
+    else if (e.key === 'Escape') { e.preventDefault(); onClose() }
+  }
+  let last = ''
   return (
-    <Modal open={open} onClose={onClose} title={tr('ค้นหาทั้งระบบ', 'Global search')} size="lg">
-      <div className="relative"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input data-autofocus autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder={tr('ค้นหาโปรเจกต์ งาน ทักษะ สายงาน บริษัท…', 'Search projects, assignments, skills, careers, companies…')} aria-label="Search" className="input pl-9" /></div>
-      <p className="mt-2 text-xs text-slate-500">{tr(`ผลการค้นหาแสดงตามบทบาทที่เลือก (${role}) — การจำกัดสิทธิ์เป็นแบบจำลองฝั่ง Client`, `Results follow the simulated role (${role}) — client-side simulation only`)}</p>
-      <div className="mt-3 max-h-[50vh] space-y-4 overflow-auto">
-        {q && hits.length === 0 && <p className="py-8 text-center text-sm text-slate-500">{tr('ไม่พบผลลัพธ์', 'No results')}</p>}
-        {groups.map(g => (
-          <div key={g}><p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{g}</p>
-            <ul>{hits.filter(h => h.group === g).map((h, i) => <li key={i}><button onClick={() => { onClose(); nav(h.to) }} className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-800"><span><span className="font-medium">{h.title}</span>{h.sub && <span className="ml-2 text-xs text-slate-500">{h.sub}</span>}</span><ChevronRight size={14} className="text-slate-400" /></button></li>)}</ul>
-          </div>
-        ))}
+    <div className="fixed inset-0 z-[60] flex items-start justify-center bg-slate-950/50 p-4 pt-[12vh] backdrop-blur-sm" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }} role="presentation">
+      <div role="dialog" aria-modal="true" aria-label={tr('คำสั่งและค้นหา', 'Command palette')} className="glass w-full max-w-xl animate-pop overflow-hidden rounded-2xl shadow-glow" onKeyDown={onKey}>
+        <div className="relative border-b" style={{ borderColor: 'var(--border)' }}><Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" /><input autoFocus role="combobox" aria-expanded aria-controls="cmd-list" aria-activedescendant={`cmd-${idx}`} value={q} onChange={e => setQ(e.target.value)} placeholder={tr('พิมพ์คำสั่ง หรือค้นหาโปรเจกต์ งาน ทักษะ สายงาน บริษัท…', 'Type a command or search projects, assignments, skills, careers, companies…')} className="w-full bg-transparent py-4 pl-11 pr-4 text-sm outline-none" /></div>
+        <ul id="cmd-list" ref={listRef} role="listbox" className="max-h-[50vh] overflow-auto p-2">
+          {shown.length === 0 && <li className="py-8 text-center text-sm text-slate-500">{tr('ไม่พบผลลัพธ์', 'No results')}</li>}
+          {shown.map((c, i) => { const head = c.group !== last; last = c.group; return (
+            <li key={c.id + i} role="presentation">{head && <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{c.group}</p>}
+              <button id={`cmd-${i}`} role="option" aria-selected={i === idx} onMouseMove={() => setIdx(i)} onClick={() => exec(c)} className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm ${i === idx ? 'bg-gradient-to-r from-brand to-violet2 text-white' : ''}`}><span className="truncate">{c.title}</span>{c.sub && <span className={`truncate text-xs ${i === idx ? 'text-white/80' : 'text-slate-500'}`}>{c.sub}</span>}</button></li>) })}
+        </ul>
+        <p className="flex flex-wrap gap-x-4 border-t px-4 py-2 text-[11px] text-slate-500" style={{ borderColor: 'var(--border)' }}><span>↑↓ {tr('เลือก', 'navigate')}</span><span>Enter {tr('เปิด', 'run')}</span><span>Esc {tr('ปิด', 'close')}</span><span className="ml-auto">{tr(`ผลลัพธ์ตามบทบาท: ${role}`, `Results scoped to role: ${role}`)}</span></p>
       </div>
-    </Modal>
+    </div>
   )
 }
 
@@ -161,6 +199,14 @@ export function Layout() {
     const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setSearch(true) } }
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
   }, [])
+  useEffect(() => {
+    if (role !== 'student' || !db.session.userId) return
+    const u = db.users.find(x => x.id === db.session.userId); if (!u) return
+    const have = new Set(u.achievements ?? []); const fresh = ACHIEVEMENTS.filter(a => !have.has(a.id) && achievementDone(db, u.id, a))
+    if (!fresh.length) return
+    update(d => { const x = d.users.find(y => y.id === u.id)!; x.achievements = [...(x.achievements ?? []), ...fresh.map(a => a.id)]; fresh.forEach(a => (u.achievements ? pushNotif : () => {})(d, u.id, { type: 'achievement', title: `ปลดล็อก: ${a.th}`, body: a.descTh, link: '/app' })) })
+    if (u.achievements) fresh.forEach(a => toast(`${a.icon} ${tr('ปลดล็อกความสำเร็จ', 'Achievement unlocked')}: ${lang === 'th' ? a.th : a.en}`))
+  }) // eslint-disable-line
   if (!role || !me) return null
   const items = NAV[role]
   const segs = loc.pathname.replace(/^\/app\/?/, '').split('/').filter(Boolean)
@@ -171,7 +217,7 @@ export function Layout() {
     <nav aria-label={tr('เมนูหลัก', 'Main navigation')} className="flex-1 space-y-1 overflow-auto p-3">
       {items.map(it => (
         <NavLink key={it.to} to={it.to} end={it.end} onClick={onNav} title={collapsed ? tr(it.th, it.en) : undefined}
-          className={({ isActive }) => cx('flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition', isActive ? 'bg-brand text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800', collapsed && !onNav && 'justify-center px-0')}>
+          className={({ isActive }) => cx('flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition', isActive ? 'bg-gradient-to-r from-brand to-violet2 text-white shadow-glow' : 'text-slate-600 hover:bg-violet-100/60 dark:text-slate-300 dark:hover:bg-white/5', collapsed && !onNav && 'justify-center px-0')}>
           {it.icon}{(!collapsed || onNav) && <span>{tr(it.th, it.en)}</span>}
         </NavLink>
       ))}
@@ -184,7 +230,7 @@ export function Layout() {
     <div className="flex min-h-screen">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[200] focus:rounded-lg focus:bg-brand focus:px-3 focus:py-2 focus:text-white">{tr('ข้ามไปเนื้อหาหลัก', 'Skip to content')}</a>
       {/* desktop sidebar */}
-      <aside className={cx('sticky top-0 hidden h-screen shrink-0 flex-col border-r border-slate-200 bg-white transition-all lg:flex dark:border-slate-800 dark:bg-[#0E1626]', collapsed ? 'w-[72px]' : 'w-64')}>
+      <aside className={cx('sticky top-0 hidden h-screen shrink-0 flex-col glass border-r transition-all lg:flex', collapsed ? 'w-[72px]' : 'w-64')}>
         <div className={cx('flex h-16 items-center border-b border-slate-100 px-4 dark:border-slate-800', collapsed && 'justify-center px-0')}>
           <Link to="/app" aria-label="CampusCloud home">{collapsed ? <Logo size={30} /> : <Logo />}</Link>
         </div>
@@ -205,7 +251,7 @@ export function Layout() {
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-slate-200 bg-white/85 px-3 backdrop-blur sm:px-5 dark:border-slate-800 dark:bg-[#0B1120]/85">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 glass border-b px-3 sm:px-5">
           <button className="btn-ghost !p-2 lg:hidden" aria-label="Menu" onClick={() => setMobile(true)}><MenuIcon size={20} /></button>
           <button onClick={() => setSearch(true)} className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left text-sm text-slate-500 hover:border-brand sm:max-w-md dark:border-slate-700 dark:bg-slate-900" aria-label={tr('ค้นหา', 'Search')}>
             <Search size={16} /><span className="truncate">{tr('ค้นหา…', 'Search…')}</span><kbd className="ml-auto hidden rounded border border-slate-300 px-1.5 text-[10px] sm:block dark:border-slate-600">Ctrl K</kbd>
@@ -239,6 +285,7 @@ export function Layout() {
           <ShieldCheck size={12} className="mr-1 inline" />{tr('CampusCloud ต้นแบบเพื่อการสาธิต — บทบาทและสิทธิ์เป็นการจำลองฝั่ง Client ไม่ใช่ระบบความปลอดภัยจริง', 'CampusCloud demonstration prototype — roles/permissions are client-side simulation, not production security.')}
         </footer>
       </div>
+      {role === 'student' && <FloatingCoach />}
       <GlobalSearch open={search} onClose={() => setSearch(false)} />
       {confirmNode}
       <Toasts />

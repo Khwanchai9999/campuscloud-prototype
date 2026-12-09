@@ -8,11 +8,12 @@ import { daysLeft, fmtBytes, fmtDate, fmtDateTime, isGithubUrl, isUrl, uid } fro
 import { PortfolioQuickAdd } from '../../components/PortfolioQuickAdd'
 import type { Assignment, Submission } from '../../lib/types'
 import { pushNotif } from '../../lib/actions'
+import { CardGrid, Kanban, SemesterTimeline } from '../../components/academicViews'
 
 const METHOD_TH: Record<string, string> = { deployment: 'CampusCloud Deployment', github: 'GitHub Repository', website: 'เว็บไซต์ภายนอก', file: 'ไฟล์หลักฐาน', text: 'คำตอบแบบเขียน' }
 
 export default function Assignments() {
-  const { db, tr, lang } = useApp(); const me = useUser(); const [sp, setSp] = useSearchParams()
+  const { db, update, tr, lang } = useApp(); const me = useUser(); const [sp, setSp] = useSearchParams()
   const [tab, setTab] = useState('list'); const [q, setQ] = useState(sp.get('q') ?? ''); const [course, setCourse] = useState(sp.get('course') ?? ''); const [st, setSt] = useState(''); const [cq, setCq] = useState('')
   const [open, setOpen] = useState<string | null>(sp.get('open')); const loading = useFakeLoad(300)
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
@@ -24,20 +25,25 @@ export default function Assignments() {
   const upcoming = list.filter(({ a, s }) => (!s || ['draft', 'returned'].includes(s.status)) && daysLeft(a.due) >= 0).sort((x, y) => +new Date(x.a.due) - +new Date(y.a.due)).slice(0, 4)
   const code = (id: string) => db.courses.find(c => c.id === id)
   const openA = (id: string | null) => { setOpen(id); const n = new URLSearchParams(sp); if (id) n.set('open', id); else n.delete('open'); setSp(n, { replace: true }) }
+  const setDraft = (a: Assignment, to: 'draft' | 'not_submitted') => update(d => {
+    const i = d.submissions.findIndex(x => x.assignmentId === a.id && x.studentId === me.id)
+    if (to === 'draft' && i < 0) d.submissions.push({ id: `sub-${a.id}-${me.id}`, assignmentId: a.id, studentId: me.id, status: 'draft', notes: '', githubUrl: '', deploymentId: '', externalUrl: '', text: '', files: [], role: '', team: [], version: 0 })
+    if (to === 'not_submitted' && i >= 0 && d.submissions[i].status === 'draft') d.submissions.splice(i, 1)
+  })
   const first = month.getDay(); const dim = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
   const cells = Array.from({ length: Math.ceil((first + dim) / 7) * 7 }, (_, i) => i - first + 1)
   return (
     <div>
       <PageHeader icon={<BookOpen size={20} />} title={tr('รายวิชาและงาน', 'Courses & Assignments')} desc={tr('ระบบงานแบบเบา — ไม่ใช่การแทนที่ Microsoft Teams', 'A lightweight assignment system — not a Microsoft Teams replacement.')} />
       {upcoming.length > 0 && <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{upcoming.map(({ a }) => <button key={a.id} onClick={() => openA(a.id)} className="card p-3 text-left transition hover:border-brand"><p className="text-xs text-slate-500">{code(a.courseId)?.code} · {fmtDate(a.due, lang)}</p><p className="mt-0.5 line-clamp-2 text-sm font-semibold">{a.title}</p><Badge className="mt-2" tone={daysLeft(a.due) <= 3 ? 'amber' : 'blue'}>{tr(`อีก ${daysLeft(a.due)} วัน`, `${daysLeft(a.due)}d left`)}</Badge></button>)}</div>}
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'list', label: tr('รายการงาน', 'Assignments'), count: list.length }, { id: 'calendar', label: tr('ปฏิทิน', 'Calendar'), icon: <CalendarDays size={15} /> }, { id: 'courses', label: tr('รายวิชาของฉัน', 'My courses'), count: myCourses.length }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'list', label: tr('รายการงาน', 'Assignments'), count: list.length }, { id: 'cards', label: tr('การ์ด', 'Cards') }, { id: 'kanban', label: 'Kanban' }, { id: 'calendar', label: tr('ปฏิทิน', 'Calendar'), icon: <CalendarDays size={15} /> }, { id: 'timeline', label: tr('ไทม์ไลน์ภาคเรียน', 'Semester timeline') }, { id: 'courses', label: tr('รายวิชาของฉัน', 'My courses'), count: myCourses.length }]} />
 
-      {tab === 'list' && (
+      {['list', 'cards', 'kanban', 'timeline'].includes(tab) && (
         <>
           <div className="mb-4 flex flex-wrap gap-3"><SearchBox className="min-w-[14rem] flex-1" value={q} onChange={setQ} placeholder={tr('ค้นหางาน…', 'Search assignments…')} />
             <div className="w-56"><Select aria-label="course" value={course} onChange={e => setCourse(e.target.value)}><option value="">{tr('ทุกรายวิชา', 'All courses')}</option>{myCourses.map(c => <option key={c.id} value={c.id}>{c.code} {lang === 'th' ? c.name : c.nameEn}</option>)}</Select></div>
             <div className="w-44"><Select aria-label="status" value={st} onChange={e => setSt(e.target.value)}><option value="">{tr('ทุกสถานะ', 'All statuses')}</option>{['not_submitted', 'draft', 'submitted', 'returned', 'graded', 'late'].map(s => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}</Select></div></div>
-          {rows.length === 0 ? <Empty title={tr('ไม่พบงาน', 'No assignments')} /> : (
+          {tab === 'cards' ? <CardGrid rows={rows} onOpen={openA} /> : tab === 'kanban' ? <Kanban rows={rows} onOpen={openA} onDraft={setDraft} /> : tab === 'timeline' ? <SemesterTimeline rows={rows} onOpen={openA} /> : rows.length === 0 ? <Empty title={tr('ไม่พบงาน', 'No assignments')} /> : (
             <ul className="grid gap-3 lg:grid-cols-2">{rows.map(({ a, s }) => { const es = effectiveStatus(a, s); const c = code(a.courseId)!; const dl = daysLeft(a.due); return (
               <li key={a.id}><button onClick={() => openA(a.id)} className="card w-full p-4 text-left transition hover:border-brand">
                 <div className="flex items-start justify-between gap-3"><div><p className="text-xs text-slate-500">{c.code} · {lang === 'th' ? c.name : c.nameEn}</p><p className="mt-0.5 font-semibold">{a.title}</p></div><StatusBadge s={es} /></div>

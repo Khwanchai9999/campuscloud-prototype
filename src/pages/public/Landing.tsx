@@ -5,6 +5,7 @@ import { Logo } from '../../components/Layout'
 import { Github } from '../../components/icons'
 import { useApp } from '../../lib/store'
 import { Badge, Progress } from '../../components/ui'
+import { CinematicHero, Journey, SixSystems } from '../../components/landingParts'
 import { cx } from '../../lib/util'
 
 const SKILL_OPTS = [
@@ -111,13 +112,13 @@ export default function Landing() {
   ]
   const links: [string, string][] = [['#features', tr('ฟีเจอร์', 'Features')], ['#workflow', tr('การทำงาน', 'Workflow')], ['#benefits', tr('ประโยชน์', 'Benefits')], ['#demo', tr('ลองเล่น', 'Try it')], ['#faq', 'FAQ']]
   return (
-    <div className="min-h-screen bg-white dark:bg-[#0B1120]">
-      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur dark:border-slate-800 dark:bg-[#0B1120]/85">
+    <div className="min-h-screen"><main id="main">
+      <header className="sticky top-0 z-40 glass border-b">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
           <Logo />
           <nav className="ml-6 hidden items-center gap-1 md:flex" aria-label="Primary">{links.map(l => <a key={l[0]} href={l[0]} className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">{l[1]}</a>)}</nav>
           <div className="ml-auto flex items-center gap-1">
-            <button className="btn-ghost !p-2" aria-label="Language" onClick={() => update(d => { d.session.lang = lang === 'th' ? 'en' : 'th' })}><Languages size={18} /><span className="text-xs font-semibold">{lang === 'th' ? 'TH' : 'EN'}</span></button>
+            <button className="btn-ghost !p-2" aria-label={`TH EN Language ${lang === 'th' ? 'TH' : 'EN'}`} onClick={() => update(d => { d.session.lang = lang === 'th' ? 'en' : 'th' })}><Languages size={18} /><span className="text-xs font-semibold">{lang === 'th' ? 'TH' : 'EN'}</span></button>
             <button className="btn-ghost !p-2" aria-label="Theme" onClick={() => update(d => { d.session.theme = d.session.theme === 'dark' ? 'light' : 'dark' })}>{db.session.theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
             <Link to="/login" className="btn-outline hidden sm:inline-flex">{tr('เข้าสู่ระบบ', 'Sign in')}</Link>
             <button className="btn-ghost !p-2 md:hidden" aria-label="Menu" onClick={() => setMenu(!menu)}>{menu ? <X size={20} /> : <MenuIcon size={20} />}</button>
@@ -126,39 +127,11 @@ export default function Landing() {
         {menu && <div className="border-t border-slate-100 px-4 py-3 md:hidden dark:border-slate-800">{links.map(l => <a key={l[0]} onClick={() => setMenu(false)} href={l[0]} className="block rounded-lg px-3 py-2 text-sm">{l[1]}</a>)}<Link to="/login" className="mt-2 block rounded-lg px-3 py-2 text-sm font-medium text-brand">{tr('เข้าสู่ระบบ', 'Sign in')}</Link></div>}
       </header>
 
-      <section className="hero-bg text-white">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-24">
-          <div>
-            <Badge tone="cyan" className="!bg-white/10 !text-cyan-200"><Sparkles size={12} />{tr('ต้นแบบเชิงโต้ตอบ · Demo Environment', 'Interactive prototype · Demo Environment')}</Badge>
-            <h1 className="mt-5 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">{tr('จากผลงานในห้องเรียน', 'From Classroom')}<br /><span className="bg-gradient-to-r from-cyan-300 via-blue-300 to-violet-300 bg-clip-text text-transparent">{tr('สู่เส้นทางอาชีพ', 'to Career')}</span></h1>
-            <p className="mt-2 text-lg font-medium text-cyan-100">From Classroom to Career</p>
-            <p className="mt-4 max-w-xl text-slate-300">{tr('แพลตฟอร์มคลาวด์เพื่อการศึกษาที่รวมการ Deploy เว็บนักศึกษา งานในรายวิชา Portfolio หลักฐานทักษะ และคำแนะนำสายงาน/ฝึกงานไว้ในที่เดียว เริ่มต้นสำหรับนักศึกษา IT มหาวิทยาลัยเทคโนโลยีราชมงคลธัญบุรี (RMUTT)', 'An academic cloud platform uniting student deployment, assignments, portfolios, skill evidence and career/internship guidance — starting with IT students at RMUTT.')}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/login" className="btn-grad !px-6 !py-3 text-base">{tr('เริ่มต้นใช้งาน CampusCloud', 'Get started with CampusCloud')}<ArrowRight size={18} /></Link>
-              <button onClick={tryDemo} className="btn !border !border-white/30 !px-6 !py-3 text-base text-white hover:bg-white/10">{tr('ทดลองใช้งานระบบ', 'Try the demo')}</button>
-            </div>
-            <p className="mt-4 text-xs text-slate-400">{tr('ไม่ต้องสมัครสมาชิก — ข้อมูลทั้งหมดเป็นข้อมูลสมมติและเก็บในเบราว์เซอร์ของคุณ', 'No sign-up — all data is fictional and stays in your browser.')}</p>
-          </div>
-          <ProductMock />
-        </div>
-      </section>
+      <CinematicHero onDemo={tryDemo} />
+      <Journey />
+      <SixSystems />
 
-      <section id="features" className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-        <div className="mx-auto max-w-2xl text-center"><h2 className="text-3xl font-bold tracking-tight text-navy dark:text-white">{tr('สองระบบหลัก หนึ่งเส้นทางเดียว', 'Two flagship systems, one journey')}</h2><p className="muted mt-2">{tr('Portfolio และ Skill Evidence เชื่อมสองระบบเข้าด้วยกัน', 'Portfolio & Skill Evidence connect them.')}</p></div>
-        <div className="mt-10 grid gap-6 lg:grid-cols-[1fr_auto_1fr] lg:items-stretch">
-          <article className="card relative overflow-hidden p-7"><div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-brand/10" /><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand text-white"><Cloud /></span>
-            <h3 className="mt-4 text-xl font-bold">Cloud Deployment Platform</h3>
-            <p className="muted mt-2">{tr('เชื่อม GitHub Repository แล้วเผยแพร่เว็บ Static ผ่านโครงสร้างพื้นฐานที่มหาวิทยาลัยดูแล พร้อม Build Log โดเมนย่อย และโควตาทรัพยากร', 'Connect GitHub and publish static sites on university-managed infrastructure with build logs, subdomains and quotas.')}</p>
-            <ul className="mt-4 space-y-2 text-sm">{[tr('HTML/CSS/JS, React, Vue, Next.js (static)', 'HTML/CSS/JS, React, Vue, Next.js (static)'), tr('Build log, Redeploy, Rollback (จำลอง)', 'Build log, redeploy, rollback (simulated)'), tr('โควตาและโดเมนย่อยตัวอย่าง', 'Quotas & example subdomains')].map(x => <li key={x} className="flex gap-2"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-ok" />{x}</li>)}</ul></article>
-          <div className="hidden flex-col items-center justify-center gap-2 lg:flex"><div className="h-full w-px bg-gradient-to-b from-transparent via-slate-300 to-transparent" /><span className="rounded-2xl border border-slate-200 p-3 text-center text-xs dark:border-slate-700"><FolderKanban className="mx-auto mb-1 text-teal2" size={20} />Portfolio<br />+ Skill Evidence</span><div className="h-full w-px bg-gradient-to-b from-transparent via-slate-300 to-transparent" /></div>
-          <article className="card relative overflow-hidden p-7"><div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-violet2/10" /><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet2 text-white"><Compass /></span>
-            <h3 className="mt-4 text-xl font-bold">Career & Internship Intelligence</h3>
-            <p className="muted mt-2">{tr('ใช้หลักฐานจากโปรเจกต์ ทักษะ ความสนใจ ข้อมูลฝึกงานย้อนหลัง และข้อมูลที่ผ่านการตรวจสอบ เพื่อสำรวจสายงานที่เหมาะสม', 'Use project evidence, skills, interests, historical internship data and reviewed research to explore suitable careers.')}</p>
-            <ul className="mt-4 space-y-2 text-sm">{[tr('คะแนนความเข้ากันได้ที่อธิบายที่มาได้', 'Explainable compatibility scores'), tr('Skill gap และ Roadmap', 'Skill gap & roadmap'), tr('แยกข้อมูลย้อนหลังออกจากตำแหน่งที่เปิดรับจริงชัดเจน', 'Historical data clearly separated from current openings')].map(x => <li key={x} className="flex gap-2"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-ok" />{x}</li>)}</ul></article>
-        </div>
-      </section>
-
-      <section id="workflow" className="bg-slate-50 py-16 dark:bg-[#0E1626]">
+      <section id="workflow" className="bg-violet-50/50 py-16 dark:bg-white/[0.03]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <h2 className="text-center text-3xl font-bold tracking-tight text-navy dark:text-white">{tr('จาก Repository ถึงอาชีพ ใน 5 ขั้นตอน', 'From repository to career in 5 steps')}</h2>
           <div className="mt-10 grid gap-3 sm:grid-cols-5" role="tablist">
@@ -174,7 +147,7 @@ export default function Landing() {
         <div className="mx-auto mt-6 grid max-w-4xl gap-3 sm:grid-cols-2">{benefits[aud].map(b => <div key={b} className="card flex gap-3 p-4 text-sm animate-fadeIn"><Zap size={18} className="mt-0.5 shrink-0 text-warn" />{b}</div>)}</div>
       </section>
 
-      <section id="demo" className="bg-slate-50 py-16 dark:bg-[#0E1626]">
+      <section id="demo" className="bg-violet-50/50 py-16 dark:bg-white/[0.03]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <h2 className="text-center text-3xl font-bold tracking-tight text-navy dark:text-white">{tr('ลองเล่นได้ทันที', 'Try it right here')}</h2>
           <p className="muted mx-auto mt-2 max-w-xl text-center">{tr('ตัวอย่างย่อทั้งหมดเป็นการจำลองในเบราว์เซอร์', 'These mini demos run entirely in your browser.')}</p>
@@ -193,10 +166,11 @@ export default function Landing() {
         ))}</div>
       </section>
 
-      <section className="hero-bg py-14 text-center text-white"><h2 className="text-3xl font-bold">{tr('พร้อมสำรวจเส้นทางจากห้องเรียนสู่อาชีพ?', 'Ready to explore the path from classroom to career?')}</h2>
+      <section className="hero-aurora noise relative overflow-hidden py-14 text-center text-white"><h2 className="text-3xl font-bold">{tr('พร้อมสำรวจเส้นทางจากห้องเรียนสู่อาชีพ?', 'Ready to explore the path from classroom to career?')}</h2>
         <div className="mt-6 flex flex-wrap justify-center gap-3"><Link to="/login" className="btn-grad !px-6 !py-3">{tr('เริ่มต้นใช้งาน CampusCloud', 'Get started with CampusCloud')}</Link><button onClick={tryDemo} className="btn !border !border-white/30 !px-6 !py-3 text-white hover:bg-white/10">{tr('ทดลองใช้งานระบบ', 'Try the demo')}</button></div></section>
 
-      <footer className="border-t border-slate-200 bg-white px-4 py-10 dark:border-slate-800 dark:bg-[#0B1120]">
+      </main>
+      <footer className="glass border-t px-4 py-10">
         <div className="mx-auto flex max-w-7xl flex-wrap items-start justify-between gap-6">
           <div><Logo /><p className="muted mt-2 max-w-xs">{tr('จากผลงานในห้องเรียน สู่เส้นทางอาชีพ', 'From Classroom to Career')}</p></div>
           <p className="muted max-w-md text-xs">{tr('CampusCloud เป็นต้นแบบเพื่อการสาธิตโครงงานนักศึกษา ใช้ข้อมูลสมมติทั้งหมด โดเมน *.example.edu เป็นโดเมนตัวอย่าง การจัดสรรโดเมนจริงของ RMUTT ยังไม่ได้รับการยืนยัน ไม่มีการอ้างว่าเป็นระบบที่ผ่านมาตรฐานความมั่นคงปลอดภัยระดับใช้งานจริง', 'CampusCloud is a student-project demonstration prototype with fictional data. *.example.edu is an example domain; actual RMUTT domain allocation is unconfirmed. No production-level security or compliance is claimed.')}</p>

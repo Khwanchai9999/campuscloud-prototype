@@ -1,32 +1,34 @@
-import { useEffect } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { Navigate, Route, Routes, Link } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { useApp } from './lib/store'
 import { simulateBuild, isBuilding } from './lib/build'
 import type { Role } from './lib/types'
-import Landing from './pages/public/Landing'
-import Login from './pages/public/Login'
-import StudentDashboard from './pages/student/Dashboard'
-import Deployments from './pages/student/Deployments'
-import DeployWizard from './pages/student/DeployWizard'
-import DeploymentDetail from './pages/student/DeploymentDetail'
-import Assignments from './pages/student/Assignments'
-import Portfolio from './pages/student/Portfolio'
-import Skills from './pages/student/Skills'
-import Career from './pages/student/Career'
-import InstructorDashboard from './pages/instructor/Dashboard'
-import Courses from './pages/instructor/Courses'
-import ManageAssignments from './pages/instructor/ManageAssignments'
-import Assessment from './pages/instructor/Assessment'
-import Import from './pages/instructor/Import'
-import System from './pages/admin/System'
-import Users from './pages/admin/Users'
-import Infra from './pages/admin/Infra'
-import Data from './pages/admin/Data'
-import Research from './pages/admin/Research'
-import { CompanyDashboard, Talent, Candidate } from './pages/company/Company'
-import Settings from './pages/shared/Settings'
-import Notifications from './pages/shared/Notifications'
+const Landing = lazy(() => import('./pages/public/Landing'))
+const Login = lazy(() => import('./pages/public/Login'))
+const StudentDashboard = lazy(() => import('./pages/student/Dashboard'))
+const Deployments = lazy(() => import('./pages/student/Deployments'))
+const DeployWizard = lazy(() => import('./pages/student/DeployWizard'))
+const DeploymentDetail = lazy(() => import('./pages/student/DeploymentDetail'))
+const Assignments = lazy(() => import('./pages/student/Assignments'))
+const Portfolio = lazy(() => import('./pages/student/Portfolio'))
+const Skills = lazy(() => import('./pages/student/Skills'))
+const Career = lazy(() => import('./pages/student/Career'))
+const InstructorDashboard = lazy(() => import('./pages/instructor/Dashboard'))
+const Courses = lazy(() => import('./pages/instructor/Courses'))
+const ManageAssignments = lazy(() => import('./pages/instructor/ManageAssignments'))
+const Assessment = lazy(() => import('./pages/instructor/Assessment'))
+const Import = lazy(() => import('./pages/instructor/Import'))
+const System = lazy(() => import('./pages/admin/System'))
+const Users = lazy(() => import('./pages/admin/Users'))
+const Infra = lazy(() => import('./pages/admin/Infra'))
+const Data = lazy(() => import('./pages/admin/Data'))
+const Research = lazy(() => import('./pages/admin/Research'))
+const CompanyDashboard = lazy(() => import('./pages/company/Company').then(m => ({ default: m.CompanyDashboard })))
+const Talent = lazy(() => import('./pages/company/Company').then(m => ({ default: m.Talent })))
+const Candidate = lazy(() => import('./pages/company/Company').then(m => ({ default: m.Candidate })))
+const Settings = lazy(() => import('./pages/shared/Settings'))
+const Notifications = lazy(() => import('./pages/shared/Notifications'))
 
 function Guard({ roles, children }: { roles: Role[]; children: React.ReactElement }) {
   const { role, tr } = useApp()
@@ -51,6 +53,7 @@ export default function App() {
     db.deployments.filter(d => ['queued', 'building'].includes(d.status) && !isBuilding(d.id)).forEach(d => simulateBuild({ update, depId: d.id, getDep: () => d, speed: 1.5 }))
   }, []) // eslint-disable-line
   return (
+    <Suspense fallback={<div className="p-10 text-center text-sm text-slate-500" role="status">Loading…</div>}>
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
@@ -80,5 +83,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
   )
 }

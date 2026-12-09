@@ -6,6 +6,7 @@ import { useApp, useUser } from '../../lib/store'
 import { Badge, Card, Drawer, Empty, Field, Menu, Modal, Notice, PageHeader, PageSkeleton, SearchBox, Segmented, Select, StatCard, Tabs, TagInput, TextArea, TextInput, Thumb, useConfirm, useFakeLoad, ChipSelect, FileInput, usePaged, Pagination } from '../../components/ui'
 import { PROJECT_CATEGORIES, VISIBILITIES } from '../../lib/catalog'
 import { projectInbox, skillLevel } from '../../lib/engine'
+import { PortfolioStudio, completeness } from '../../components/PortfolioStudio'
 import { SOURCE_LABEL, PortfolioWizard } from './PortfolioWizard'
 import { download, fmtDate, isGithubUrl, isUrl, hash } from '../../lib/util'
 import { attachSkillEvidence, blankProject, pushNotif } from '../../lib/actions'
@@ -50,8 +51,9 @@ export default function Portfolio() {
     <div>
       <PageHeader icon={<FolderKanban size={20} />} title="Portfolio" desc={tr('รวมผลงานจากทุกแหล่ง — คุณเลือกเองว่าจะเผยแพร่อะไร (ค่าเริ่มต้น Private)', 'All your work from every source — you choose what to share (default Private).')} actions={<><button className="btn-outline" onClick={() => setImp(true)}><Globe size={16} />{tr('นำเข้าจากเว็บไซต์ภายนอก', 'Import external website')}</button><button className="btn-primary" onClick={() => setWiz({})}><Plus size={16} />{tr('เพิ่มโปรเจกต์', 'Add project')}</button></>} />
       <div className="mb-5 grid gap-4 sm:grid-cols-3"><StatCard icon={<FolderKanban size={18} />} label={tr('โปรเจกต์', 'Projects')} value={mine.filter(p => !p.archived).length} /><StatCard icon={<Sparkles size={18} />} label={tr('หลักฐานทักษะ', 'Skill evidence')} value={evCount} tone="purple" /><StatCard icon={<Star size={18} />} label="Showcase" value={mine.filter(p => p.showcase && !p.archived).length} tone="amber" /></div>
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'projects', label: tr('โปรเจกต์ของฉัน', 'My projects'), count: mine.filter(p => !p.archived).length }, { id: 'inbox', label: <span className="flex items-center gap-1.5"><Inbox size={15} />Project Inbox</span>, count: inbox.length }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'studio', label: 'Studio' }, { id: 'projects', label: tr('โปรเจกต์ของฉัน', 'My projects'), count: mine.filter(p => !p.archived).length }, { id: 'inbox', label: <span className="flex items-center gap-1.5"><Inbox size={15} />Project Inbox</span>, count: inbox.length }]} />
 
+      {tab === 'studio' && <PortfolioStudio onOpen={setViewing} />}
       {tab === 'projects' && (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -104,6 +106,7 @@ function ProjectDrawer({ id, onClose, onEdit }: { id: string; onClose: () => voi
     <Drawer open onClose={onClose} width="max-w-2xl" title={p.title} footer={<button className="btn-primary" onClick={() => onEdit(p)}><Edit3 size={16} />{tr('แก้ไข', 'Edit')}</button>}>
       <Thumb hue={p.hue} src={p.screenshot} label={p.title} className="mb-4 h-48 w-full rounded-xl" />
       <div className="mb-3 flex flex-wrap gap-1.5">{p.categories.map(c => <Badge key={c} tone="blue">{c}</Badge>)}<Badge>{SOURCE_LABEL[p.source][lang === 'th' ? 0 : 1]}</Badge>{p.showcase && <Badge tone="purple">Showcase</Badge>}</div>
+      <p className="mb-2 text-xs text-slate-500">{tr('ความสมบูรณ์ของข้อมูล', 'Metadata completeness')}: <b>{completeness(p).pct}%</b></p>
       <p className="text-sm text-slate-600 dark:text-slate-300">{p.desc || '—'}</p>
       <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">{([[tr('ปี/ภาคเรียน', 'Year/Sem'), `${p.year}/${p.semester}`], [tr('สถานะ', 'Status'), p.status], [tr('ประเภท', 'Type'), p.type], [tr('บทบาท', 'Role'), p.role || '—'], [tr('วิชาที่เกี่ยวข้อง', 'Course'), course ? `${course.code} ${course.name}` : '—'], [tr('รางวัล', 'Award'), p.award || '—'], [tr('ช่วงเวลา', 'Period'), `${fmtDate(p.start, lang)} – ${fmtDate(p.end, lang)}`], ['Deployment', dep ? `${dep.name} (${dep.status})` : '—']] as [string, string][]).map(([k, v]) => <div key={k}><dt className="text-xs text-slate-500">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>
       <div className="mt-4 flex flex-wrap gap-2">{p.github && <a className="btn-outline btn-sm" href={p.github} target="_blank" rel="noreferrer"><Github size={14} />GitHub</a>}{p.website && <a className="btn-outline btn-sm" href={p.website} target="_blank" rel="noreferrer"><ExternalLink size={14} />Website</a>}{p.video && <a className="btn-outline btn-sm" href={p.video} target="_blank" rel="noreferrer"><LinkIcon size={14} />Video</a>}</div>
