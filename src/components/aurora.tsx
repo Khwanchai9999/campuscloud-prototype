@@ -111,9 +111,9 @@ export function GlassCard({ children, className, tilt }: { children: ReactNode; 
 export function AuroraBackdrop({ className }: { className?: string }) {
   return (
     <div className={cx('pointer-events-none absolute inset-0 overflow-hidden', className)} aria-hidden>
-      <div className="absolute -left-24 -top-24 h-[300px] w-[300px] rounded-full bg-violet2/30 blur-2xl animate-drift" />
-      <div className="absolute -right-24 top-10 h-[320px] w-[320px] rounded-full bg-cyan-400/25 blur-2xl animate-drift" style={{ animationDelay: '-6s' }} />
-      <div className="absolute bottom-0 left-1/3 h-[260px] w-[260px] rounded-full bg-pinky/20 blur-2xl animate-drift" style={{ animationDelay: '-11s' }} />
+      <div className="glow-blob absolute -left-40 -top-40 h-[430px] w-[430px] animate-drift" style={{ '--glow-c': 'rgba(124,58,237,.38)' } as CSSProperties} />
+      <div className="glow-blob absolute -right-40 -top-6 h-[460px] w-[460px] animate-drift" style={{ animationDelay: '-6s', '--glow-c': 'rgba(34,211,238,.32)' } as CSSProperties} />
+      <div className="glow-blob absolute -bottom-16 left-1/3 h-[380px] w-[380px] animate-drift" style={{ animationDelay: '-11s', '--glow-c': 'rgba(236,72,153,.26)' } as CSSProperties} />
     </div>
   )
 }

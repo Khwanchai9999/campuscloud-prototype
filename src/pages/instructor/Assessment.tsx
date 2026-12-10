@@ -2,16 +2,18 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { BadgeCheck, CheckCircle2, ClipboardCheck, Download, ExternalLink, RotateCcw, XCircle } from 'lucide-react'
 import { useApp, useUser } from '../../lib/store'
-import { Badge, Card, Check, Drawer, Empty, Field, Notice, PageHeader, Pagination, SearchBox, Select, StatusBadge, Tabs, TextArea, TextInput, usePaged } from '../../components/ui'
-import { download, fmtDateTime, toCSV, uid } from '../../lib/util'
+import { Avatar, Badge, Card, Check, Drawer, Empty, Field, Notice, Pagination, SearchBox, Select, StatusBadge, Tabs, TextArea, TextInput, Thumb, usePaged } from '../../components/ui'
+import { download, fmtDate, fmtDateTime, toCSV, uid } from '../../lib/util'
 import { pushNotif } from '../../lib/actions'
 import type { Submission } from '../../lib/types'
+import { Columns, Donut, Masthead, Panel } from '../../components/viz'
 
 export default function Assessment() {
   const { db, update, tr, lang, toast } = useApp(); const me = useUser(); const [sp, setSp] = useSearchParams()
-  const [tab, setTab] = useState(sp.get('tab') ?? 'subs'); const [q, setQ] = useState(''); const [st, setSt] = useState(''); const [course, setCourse] = useState('')
-  const [open, setOpen] = useState<string | null>(sp.get('sub'))
-  useEffect(() => { const n = new URLSearchParams(sp); n.delete('sub'); if (tab === 'subs') n.delete('tab'); else n.set('tab', tab); if (n.toString() !== sp.toString()) setSp(n, { replace: true }) }, [tab]) // eslint-disable-line
+  const tab = sp.get('tab') ?? 'subs'; const [q, setQ] = useState(''); const [st, setSt] = useState(''); const [course, setCourse] = useState('')
+  const [open, setOpen] = useState<string | null>(null)
+  const setTab = (t: string) => setSp(t === 'subs' ? {} : { tab: t }, { replace: true })
+  useEffect(() => { const id = sp.get('sub'); if (!id) return; setOpen(id); const n = new URLSearchParams(sp); n.delete('sub'); setSp(n, { replace: true }) }, [sp]) // eslint-disable-line
   const courses = db.courses.filter(c => c.instructorId === me.id)
   const asg = db.assignments.filter(a => courses.some(c => c.id === a.courseId))
   const subs = db.submissions.filter(s => asg.some(a => a.id === s.assignmentId) && s.status !== 'not_submitted' && s.status !== 'draft')
@@ -27,31 +29,72 @@ export default function Assessment() {
     pushNotif(d, v.studentId, { type: 'skill', title: ok ? 'ทักษะได้รับการยืนยัน' : 'คำขอยืนยันทักษะถูกปฏิเสธ', body: `${d.skills.find(s => s.id === v.skillId)?.name}${note ? ' — ' + note : ''}`, link: '/app/skills' })
   })
   const exportCsv = () => { download('grades.csv', toCSV([['student id', 'name', 'assignment', 'status', 'score', 'max', 'feedback'], ...subs.map(s => { const a = asg.find(x => x.id === s.assignmentId)!; const u = db.users.find(x => x.id === s.studentId)!; return [u.sid ?? '', u.name, a.title, s.status, s.score ?? '', a.max, s.feedback ?? ''] })]), 'text/csv'); toast(tr('ส่งออกแล้ว', 'Exported')) }
+  const all = db.submissions.filter(x => asg.some(a => a.id === x.assignmentId) && !['draft', 'not_submitted'].includes(x.status))
+  const pcts = all.filter(x => x.status === 'graded' && x.score !== undefined).map(x => (x.score! / asg.find(a => a.id === x.assignmentId)!.max) * 100)
+  const bands: [string, number, number][] = [['<50', 0, 50], ['50–59', 50, 60], ['60–69', 60, 70], ['70–79', 70, 80], ['80+', 80, 1000]]
+  const oldest = all.filter(x => x.status === 'submitted' || x.status === 'late').sort((a, b) => +new Date(a.submittedAt ?? 0) - +new Date(b.submittedAt ?? 0)).slice(0, 4)
   return (
     <div>
-      <PageHeader icon={<ClipboardCheck size={20} />} title={tr('ศูนย์ประเมินผล', 'Assessment center')} desc={tr('ให้คะแนนด้วยเกณฑ์ ให้ฟีดแบ็ก และยืนยันทักษะ — การยืนยันทักษะเป็นการตัดสินของอาจารย์ ไม่ใช่ระบบ', 'Score by criteria, give feedback and verify skills — verification is the instructor’s judgment, never the system’s.')} actions={<button className="btn-outline" onClick={exportCsv}><Download size={16} />{tr('ส่งออกคะแนน CSV', 'Export grades CSV')}</button>} />
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'subs', label: tr('งานที่ส่ง', 'Submissions'), count: subs.filter(s => s.status === 'submitted' || s.status === 'late').length }, { id: 'verify', label: tr('คำขอยืนยันทักษะ', 'Skill verification'), count: pending.length }]} />
+      <Masthead icon={<ClipboardCheck size={20} />} accent="#D97706" title={tr('ศูนย์ประเมินผล', 'Assessment center')} desc={tr('ให้คะแนนด้วยเกณฑ์ ให้ฟีดแบ็ก และยืนยันทักษะ — การยืนยันทักษะเป็นการตัดสินของอาจารย์ ไม่ใช่ระบบ', 'Score by criteria, give feedback and verify skills — verification is the instructor’s judgment, never the system’s.')} actions={<button className="btn-outline" onClick={exportCsv}><Download size={16} />{tr('ส่งออกคะแนน CSV', 'Export grades CSV')}</button>} />
+      <div className="mb-4 grid gap-4 lg:grid-cols-3">
+        <Panel title={tr('สถานะงานที่ได้รับ', 'Received work')}><Donut label="submission status" items={[{ label: tr('รอตรวจ', 'Waiting'), value: all.filter(x => x.status === 'submitted' || x.status === 'late').length, color: '#D97706' }, { label: tr('ตรวจแล้ว', 'Graded'), value: all.filter(x => x.status === 'graded').length, color: '#16A34A' }, { label: tr('ส่งกลับ', 'Returned'), value: all.filter(x => x.status === 'returned').length, color: '#DB2777' }]} /></Panel>
+        <Panel title={tr('การกระจายคะแนน (% ของคะแนนเต็ม)', 'Score distribution (% of max)')}><Columns label="score distribution" items={bands.map(([l, lo, hi]) => ({ label: l, value: pcts.filter(p => p >= lo && p < hi).length }))} /></Panel>
+        <Panel title={tr('รอนานที่สุด', 'Waiting longest')}>{oldest.length === 0 ? <p className="muted">{tr('ไม่มีงานค้างตรวจ', 'Nothing waiting.')}</p> : <ul className="space-y-1.5">{oldest.map(x => <li key={x.id}><button className="flex w-full justify-between gap-2 rounded-lg px-1.5 py-1 text-left text-sm hover:bg-violet-50 dark:hover:bg-white/5" onClick={() => setOpen(x.id)}><span className="truncate">{db.users.find(u => u.id === x.studentId)?.name}</span><span className="shrink-0 text-xs text-amber-700 dark:text-amber-300">{Math.max(0, Math.floor((Date.now() - +new Date(x.submittedAt ?? Date.now())) / 864e5))} {tr('วัน', 'd')}</span></button></li>)}</ul>}</Panel>
+      </div>
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'subs', label: tr('งานที่ส่ง', 'Submissions'), count: subs.filter(s => s.status === 'submitted' || s.status === 'late').length }, { id: 'verify', label: tr('คำขอยืนยันทักษะ', 'Skill verification'), count: pending.length }, { id: 'portfolio', label: tr('ตรวจ Portfolio นักศึกษา', 'Portfolio review') }]} />
       {tab === 'subs' && <>
         <div className="mb-4 flex flex-wrap gap-3"><SearchBox className="min-w-[14rem] flex-1" value={q} onChange={setQ} placeholder={tr('ค้นหานักศึกษา/งาน…', 'Search…')} />
           <div className="w-56"><Select aria-label="course" value={course} onChange={e => setCourse(e.target.value)}><option value="">{tr('ทุกรายวิชา', 'All courses')}</option>{courses.map(c => <option key={c.id} value={c.id}>{c.code}</option>)}</Select></div>
           <div className="w-44"><Select aria-label="status" value={st} onChange={e => setSt(e.target.value)}><option value="">{tr('ทุกสถานะ', 'All')}</option>{['submitted', 'late', 'graded', 'returned'].map(s => <option key={s} value={s}>{s}</option>)}</Select></div></div>
         {subs.length === 0 ? <Empty title={tr('ไม่มีงานที่ส่ง', 'No submissions')} /> : <Card pad={false}><ul className="divide-y divide-slate-100 dark:divide-slate-800">{pg.slice.map(s => { const a = asg.find(x => x.id === s.assignmentId)!; const u = db.users.find(x => x.id === s.studentId)!; return (
-          <li key={s.id}><button className="flex w-full flex-wrap items-center justify-between gap-3 p-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/40" onClick={() => setOpen(s.id)}><span><b>{u.name}</b> <span className="text-sm text-slate-500">— {a.title}</span><span className="block text-xs text-slate-400">{s.submittedAt ? fmtDateTime(s.submittedAt, lang) : ''} · v{s.version}{s.imported && ' · imported'}</span></span><span className="flex items-center gap-3">{s.score !== undefined && <b>{s.score}/{a.max}</b>}<StatusBadge s={s.status} /></span></button></li>) })}</ul><div className="px-4 pb-3"><Pagination {...pg} /></div></Card>}
+          <li key={s.id}><button className="flex w-full flex-wrap items-center justify-between gap-3 p-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/40" onClick={() => setOpen(s.id)}><span><b>{u.name}</b> <span className="text-sm text-slate-500">— {a.title}</span><span className="block text-xs text-slate-400">{s.submittedAt ? fmtDateTime(s.submittedAt, lang) : ''} · v{s.version}{s.imported && ' · imported'}</span><span className="mt-1 flex flex-wrap gap-1">{s.deploymentId && <Badge tone="purple">Deployment</Badge>}{s.githubUrl && <Badge tone="indigo">GitHub</Badge>}{s.externalUrl && <Badge tone="cyan">Website</Badge>}{s.files.length > 0 && <Badge>{s.files.length} {tr('ไฟล์', 'file(s)')}</Badge>}{s.text && <Badge tone="teal">{tr('ข้อความ', 'Text')}</Badge>}</span></span><span className="flex items-center gap-3">{s.score !== undefined && <b>{s.score}/{a.max}</b>}<StatusBadge s={s.status} /></span></button></li>) })}</ul><div className="px-4 pb-3"><Pagination {...pg} /></div></Card>}
       </>}
       {tab === 'verify' && <Verify list={vr} decide={decide} />}
+      {tab === 'portfolio' && <PortfolioReview ids={Array.from(new Set(courses.flatMap(c => c.studentIds)))} />}
       {open && <Grade id={open} onClose={() => setOpen(null)} />}
     </div>
   )
 }
 
 function Verify({ list, decide }: { list: ReturnType<typeof useApp>['db']['verifyRequests']; decide: (id: string, ok: boolean, note: string) => void }) {
-  const { db, tr, toast } = useApp(); const [notes, setNotes] = useState<Record<string, string>>({})
+  const { db, tr, toast, lang } = useApp(); const [notes, setNotes] = useState<Record<string, string>>({}); const [sel, setSel] = useState<string | null>(null)
   if (!list.length) return <Empty title={tr('ไม่มีคำขอ', 'No requests')} />
+  const sorted = [...list].sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending'))
+  const v = sorted.find(x => x.id === sel) ?? sorted[0]
+  const u = db.users.find(x => x.id === v.studentId)!; const sk = db.skills.find(x => x.id === v.skillId)!; const p = db.projects.find(x => x.id === v.projectId)
+  const hist = db.studentSkills.find(s => s.studentId === v.studentId && s.skillId === v.skillId)?.evidences ?? []
+  const shared = p && p.visibility !== 'private'
   return (
     <div className="space-y-3"><Notice tone="blue">{tr('ตรวจหลักฐานโปรเจกต์ก่อนยืนยัน เมื่อยืนยัน ระบบจะบันทึกหลักฐานชนิด "Verified" ให้กับนักศึกษา', 'Check the project evidence first. Verifying adds "Verified" evidence to the student.')}</Notice>
-      {list.map(v => { const u = db.users.find(x => x.id === v.studentId)!; const sk = db.skills.find(x => x.id === v.skillId)!; const p = db.projects.find(x => x.id === v.projectId); return (
-        <Card key={v.id}><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold">{u.name} → <Badge tone="indigo">{sk.name}</Badge></p><p className="text-sm text-slate-500">{p ? `${tr('โปรเจกต์', 'Project')}: ${p.title}` : tr('ไม่ได้ระบุโปรเจกต์', 'No project linked')}</p>{p && <p className="muted mt-1">{p.desc.slice(0, 140)}</p>}</div><StatusBadge s={v.status} /></div>
-          {v.status === 'pending' ? <div className="mt-3 flex flex-wrap items-end gap-2"><div className="min-w-[14rem] flex-1"><TextInput aria-label="note" placeholder={tr('หมายเหตุ/เหตุผล', 'Note / reason')} value={notes[v.id] ?? ''} onChange={e => setNotes({ ...notes, [v.id]: e.target.value })} /></div><button className="btn-primary btn-sm" onClick={() => { decide(v.id, true, notes[v.id] ?? ''); toast(tr('ยืนยันทักษะแล้ว', 'Skill verified')) }}><CheckCircle2 size={14} />{tr('ยืนยัน', 'Verify')}</button><button className="btn-outline btn-sm" onClick={() => { decide(v.id, false, notes[v.id] ?? ''); toast(tr('ปฏิเสธแล้ว', 'Declined'), 'info') }}><XCircle size={14} />{tr('ปฏิเสธ', 'Decline')}</button></div> : v.note && <p className="muted mt-2">{v.note}</p>}</Card>) })}</div>
+      <div className="grid gap-4 lg:grid-cols-[19rem_1fr]">
+        <ul className="space-y-2" aria-label={tr('คิวคำขอ', 'Request queue')}>{sorted.map(x => <li key={x.id}><button aria-pressed={x.id === v.id} onClick={() => setSel(x.id)} className={`card w-full p-3 text-left ${x.id === v.id ? 'ring-2 ring-violet-500' : ''}`}><span className="flex items-center justify-between gap-2"><b className="truncate text-sm">{db.users.find(s => s.id === x.studentId)?.name}</b><StatusBadge s={x.status} /></span><span className="text-xs text-slate-500">{db.skills.find(s => s.id === x.skillId)?.name} · {fmtDate(x.date, lang)}</span></button></li>)}</ul>
+        <Card><div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{u.name} → <Badge tone="indigo">{sk.name}</Badge></p><StatusBadge s={v.status} /></div>
+          <h3 className="mb-2 mt-4 text-sm font-semibold">{tr('ตัวอย่างหลักฐาน', 'Evidence preview')}</h3>
+          {p ? <div className="grid gap-3 sm:grid-cols-[12rem_1fr]"><Thumb hue={p.hue} src={p.screenshot} label={p.title} className="h-28 w-full rounded-xl" /><div><p className="font-medium">{p.title}</p><p className="muted">{p.desc.slice(0, 200)}</p><div className="mt-1 flex flex-wrap gap-1">{p.tech.slice(0, 6).map(t => <Badge key={t}>{t}</Badge>)}</div>{p.role && <p className="mt-1 text-xs text-slate-500">{tr('บทบาท', 'Role')}: {p.role}</p>}{shared && p.github && <p className="mt-1 break-all text-xs text-slate-500">{p.github}</p>}</div></div> : <p className="muted">{tr('ไม่ได้ระบุโปรเจกต์', 'No project linked')}</p>}
+          <h3 className="mb-1 mt-4 text-sm font-semibold">{tr('ประวัติหลักฐานของทักษะนี้', 'Evidence history for this skill')}</h3>
+          {hist.length ? <ol className="space-y-1 border-l-2 border-violet-300 pl-3 text-sm dark:border-violet-700">{hist.map(e => <li key={e.id}><Badge tone={e.type === 'verified' ? 'green' : 'slate'}>{e.type}</Badge> <span>{e.note}</span> <span className="text-xs text-slate-500">· {fmtDate(e.date, lang)}</span></li>)}</ol> : <p className="muted">{tr('ยังไม่มีหลักฐานก่อนหน้า', 'No earlier evidence.')}</p>}
+          {v.status === 'pending' ? <div className="mt-4 flex flex-wrap items-end gap-2"><div className="min-w-[14rem] flex-1"><TextInput aria-label="note" placeholder={tr('หมายเหตุ/เหตุผล', 'Note / reason')} value={notes[v.id] ?? ''} onChange={e => setNotes({ ...notes, [v.id]: e.target.value })} /></div><button className="btn-primary btn-sm" onClick={() => { decide(v.id, true, notes[v.id] ?? ''); setSel(v.id); toast(tr('ยืนยันทักษะแล้ว', 'Skill verified')) }}><CheckCircle2 size={14} />{tr('ยืนยัน', 'Verify')}</button><button className="btn-outline btn-sm" onClick={() => { decide(v.id, false, notes[v.id] ?? ''); setSel(v.id); toast(tr('ปฏิเสธแล้ว', 'Declined'), 'info') }}><XCircle size={14} />{tr('ปฏิเสธ', 'Decline')}</button></div> : v.note && <p className="muted mt-3">{v.note}</p>}</Card>
+      </div></div>
+  )
+}
+
+const INSTRUCTOR_VISIBLE = ['instructor', 'department', 'public', 'companies']
+function PortfolioReview({ ids }: { ids: string[] }) {
+  const { db, tr, lang } = useApp(); const [sid, setSid] = useState(ids[0] ?? ''); const [open, setOpen] = useState<string | null>(null); const [q, setQ] = useState('')
+  if (!ids.length) return <Empty title={tr('ยังไม่มีนักศึกษาในรายวิชา', 'No students in your courses')} />
+  const live = (id: string) => db.projects.filter(p => p.studentId === id && !p.archived)
+  const shared = (id: string) => live(id).filter(p => INSTRUCTOR_VISIBLE.includes(p.visibility))
+  const list = ids.map(i => db.users.find(u => u.id === i)!).filter(u => u && (!q || (u.name + u.nameEn + (u.sid ?? '')).toLowerCase().includes(q.toLowerCase()))).sort((a, b) => shared(b.id).length - shared(a.id).length)
+  const projects = shared(sid); const hidden = live(sid).length - projects.length; const p = db.projects.find(x => x.id === open)
+  return (
+    <div className="grid gap-4 lg:grid-cols-[17rem_1fr]">
+      <div><SearchBox className="mb-2" value={q} onChange={setQ} placeholder={tr('ค้นหานักศึกษา…', 'Search students…')} /><ul className="max-h-[32rem] space-y-1 overflow-auto">{list.map(u => <li key={u.id}><button aria-pressed={u.id === sid} onClick={() => setSid(u.id)} className={`flex w-full items-center gap-2 rounded-xl p-2 text-left text-sm ${u.id === sid ? 'bg-violet-100 dark:bg-white/10' : 'hover:bg-violet-50 dark:hover:bg-white/5'}`}><Avatar name={u.name} hue={u.hue} size={30} /><span className="min-w-0 flex-1 truncate">{u.name}</span><Badge tone="purple">{shared(u.id).length}</Badge></button></li>)}</ul></div>
+      <div>
+        <p className="muted mb-3">{tr('แสดงเฉพาะโปรเจกต์ที่นักศึกษาเปิดให้อาจารย์ดู — โปรเจกต์ Private ซ่อนไว้', 'Only projects shared with instructors or wider — Private stays hidden.')}{hidden > 0 && <b> {tr(`(ซ่อนอยู่ ${hidden})`, `(${hidden} hidden)`)}</b>}</p>
+        {projects.length === 0 ? <Empty title={tr('ไม่มีโปรเจกต์ที่เปิดให้ดู', 'No visible projects')} /> : <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{projects.map(x => <li key={x.id}><button onClick={() => setOpen(x.id)} className="card block w-full overflow-hidden text-left"><Thumb hue={x.hue} src={x.screenshot} label={x.title} className="h-28 w-full" /><span className="block p-3"><b className="block truncate">{x.title}</b><span className="text-xs text-slate-500">{x.year}/{x.semester} · {x.visibility}</span></span></button></li>)}</ul>}
+      </div>
+      <Drawer open={!!p} onClose={() => setOpen(null)} title={p?.title ?? ''}>{p && <div className="space-y-3 text-sm"><Thumb hue={p.hue} src={p.screenshot} label={p.title} className="h-40 w-full rounded-xl" /><p>{p.desc}</p><div className="flex flex-wrap gap-1">{p.tech.map(t => <Badge key={t}>{t}</Badge>)}</div>{p.role && <p>{tr('บทบาท', 'Role')}: {p.role}</p>}{p.contribution && <p>{p.contribution}</p>}{p.github && <p className="break-all text-slate-500">{p.github}</p>}<p className="text-xs text-slate-500">{tr('อัปเดต', 'Created')} {fmtDate(p.createdAt, lang)}</p></div>}</Drawer>
+    </div>
   )
 }
 

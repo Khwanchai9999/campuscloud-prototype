@@ -28,11 +28,24 @@ const C = createContext<Ctx>(null as never)
 
 const DEFAULT_USER: Record<Role, string> = { student: 's01', instructor: 'i01', company: 'c01', admin: 'a01' }
 
+/** Fill in collections added by newer releases; existing values always win */
+function migrate(d: DB): DB {
+  const seed = buildSeed()
+  const out = { ...seed, ...d, session: { ...seed.session, ...d.session } }
+  return out
+}
+
 function load(): DB {
+  let raw: string | null = null
   try {
-    const raw = localStorage.getItem(KEY)
-    if (raw) { const d = JSON.parse(raw) as DB; if (d && d.v === 1 && d.users) return d }
-  } catch { /* ignore */ }
+    raw = localStorage.getItem(KEY)
+    if (raw) {
+      const d = JSON.parse(raw) as DB
+      if (d && d.v === 1 && d.users) return d.session && d.quota && d.saved && d.flags ? d : migrate(d)
+    }
+  } catch { /* unreadable: handled below */ }
+  // keep a copy of anything we cannot read before it gets overwritten by fresh demo data
+  if (raw) try { localStorage.setItem(KEY + '.backup', raw) } catch { /* storage full */ }
   return buildSeed()
 }
 
@@ -41,12 +54,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const saveT = useRef<number | undefined>(undefined)
 
+  // debounced persistence; a write still pending when the page goes away is flushed (never a stale tab's old data)
+  const pending = useRef<(() => void) | null>(null)
   useEffect(() => {
     window.clearTimeout(saveT.current)
-    saveT.current = window.setTimeout(() => {
-      try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* quota: prototype continues in memory */ }
-    }, 150)
+    pending.current = () => { pending.current = null; try { localStorage.setItem(KEY, JSON.stringify(db)) } catch { /* quota: prototype continues in memory */ } }
+    saveT.current = window.setTimeout(() => pending.current?.(), 150)
   }, [db])
+  useEffect(() => {
+    const flush = () => pending.current?.()
+    window.addEventListener('pagehide', flush); return () => window.removeEventListener('pagehide', flush)
+  }, [])
   useEffect(() => { document.documentElement.classList.toggle('dark', db.session.theme === 'dark'); document.documentElement.lang = db.session.lang; document.documentElement.dataset.motion = db.session.motion ?? 'balanced' }, [db.session.theme, db.session.lang, db.session.motion])
 
   const update = useCallback((fn: (d: DB) => void) => { setDb(prev => { const n = clone(prev); fn(n); return n }) }, [])

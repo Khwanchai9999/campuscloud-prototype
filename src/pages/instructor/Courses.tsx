@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Edit3, FileUp, GraduationCap, Plus, Trash2, UserMinus, UserPlus, Users, Download } from 'lucide-react'
 import { useApp, useUser } from '../../lib/store'
-import { Badge, Card, Drawer, Empty, Field, FileInput, Modal, Notice, PageHeader, SearchBox, SearchSelect, Select, StatusBadge, Tabs, TextArea, TextInput, Thumb, useConfirm, Progress } from '../../components/ui'
+import { Badge, Card, Drawer, Empty, Field, FileInput, Modal, Notice, SearchBox, SearchSelect, Select, StatusBadge, Tabs, TextArea, TextInput, Thumb, useConfirm, Progress } from '../../components/ui'
 import { download, parseCSV, uid } from '../../lib/util'
 import type { Course } from '../../lib/types'
+import { BarList, Donut, Masthead, Panel } from '../../components/viz'
 import { pushNotif } from '../../lib/actions'
 
 export default function Courses() {
@@ -14,9 +15,14 @@ export default function Courses() {
   useEffect(() => { if (sp.get('new')) { const n = new URLSearchParams(sp); n.delete('new'); setSp(n, { replace: true }) } }, []) // eslint-disable-line
   const mine = db.courses.filter(c => c.instructorId === me.id)
   const rows = mine.filter(c => (!yr || String(c.year) === yr) && (!sem || String(c.sem) === sem) && (!st || c.status === st) && (!q || (c.code + c.name + c.nameEn).toLowerCase().includes(q.toLowerCase())))
+  const rate = (c: Course) => { const as = db.assignments.filter(a => a.courseId === c.id && a.status !== 'draft'); const total = as.length * c.studentIds.length; if (!total) return 0; return Math.min(100, Math.round(db.submissions.filter(s => as.some(a => a.id === s.assignmentId) && c.studentIds.includes(s.studentId) && !['draft', 'not_submitted'].includes(s.status)).length / total * 100)) }
   return (
     <div>
-      <PageHeader icon={<GraduationCap size={20} />} title={tr('จัดการรายวิชา', 'Course management')} desc={tr('ไม่ใช่ LMS เต็มรูปแบบ — ไม่มีห้องแชต ประชุมออนไลน์ หรือเช็กชื่อ', 'Not a full LMS — no chat rooms, meetings or attendance tracking.')} actions={<button className="btn-primary" onClick={() => setEdit('new')}><Plus size={16} />{tr('สร้างรายวิชา', 'Create course')}</button>} />
+      <Masthead icon={<GraduationCap size={20} />} accent="#4F46E5" title={tr('จัดการรายวิชา', 'Course management')} desc={tr('ไม่ใช่ LMS เต็มรูปแบบ — ไม่มีห้องแชต ประชุมออนไลน์ หรือเช็กชื่อ', 'Not a full LMS — no chat rooms, meetings or attendance tracking.')} stats={[[tr('รายวิชา', 'Courses'), mine.length], [tr('นักศึกษา', 'Students'), new Set(mine.flatMap(c => c.studentIds)).size]]} actions={<button className="btn-primary" onClick={() => setEdit('new')}><Plus size={16} />{tr('สร้างรายวิชา', 'Create course')}</button>} />
+      <div className="mb-4 grid gap-4 lg:grid-cols-3">
+        <Panel title={tr('สถานะรายวิชา', 'Course status')}><Donut label="course status" items={[{ label: tr('เปิด', 'Open'), value: mine.filter(c => c.status === 'open').length, color: '#16A34A' }, { label: tr('ปิด', 'Closed'), value: mine.filter(c => c.status === 'closed').length, color: '#64748B' }, { label: 'Draft', value: mine.filter(c => c.status === 'draft').length, color: '#D97706' }]} /></Panel>
+        <Panel className="lg:col-span-2" title={tr('อัตราการส่งงานรายวิชา (กดเพื่อเปิดรายละเอียด)', 'Submission rate by course (click to open)')}><BarList max={100} onPick={setOpen} items={mine.map(c => ({ id: c.id, label: `${c.code} · ${lang === 'th' ? c.name : c.nameEn}`, value: rate(c), note: `${rate(c)}%` }))} /></Panel>
+      </div>
       <div className="mb-4 flex flex-wrap gap-3"><SearchBox className="min-w-[14rem] flex-1" value={q} onChange={setQ} placeholder={tr('ค้นหารหัส/ชื่อวิชา…', 'Search code/name…')} />
         <div className="w-36"><Select aria-label="year" value={yr} onChange={e => setYr(e.target.value)}><option value="">{tr('ทุกปีการศึกษา', 'All years')}</option>{Array.from(new Set(mine.map(c => c.year))).map(y => <option key={y}>{y}</option>)}</Select></div>
         <div className="w-36"><Select aria-label="semester" value={sem} onChange={e => setSem(e.target.value)}><option value="">{tr('ทุกภาคเรียน', 'All semesters')}</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></Select></div>
@@ -25,7 +31,7 @@ export default function Courses() {
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{rows.map(c => { const as = db.assignments.filter(a => a.courseId === c.id); return (
           <Card key={c.id} pad={false}><button className="block w-full" onClick={() => setOpen(c.id)}><Thumb hue={c.hue} src={c.image} className="h-20 w-full rounded-t-2xl" /></button>
             <div className="space-y-2 p-4"><div className="flex items-start justify-between gap-2"><div><p className="text-xs text-slate-500">{c.code} · {c.year}/{c.sem}</p><p className="font-semibold">{lang === 'th' ? c.name : c.nameEn}</p></div><StatusBadge s={c.status} /></div>
-              <p className="muted line-clamp-2">{c.desc}</p><div className="flex gap-4 text-xs text-slate-500"><span><Users size={12} className="mr-1 inline" />{c.studentIds.length}</span><span>{as.length} {tr('งาน', 'assignments')}</span></div>
+              <p className="muted line-clamp-2">{c.desc}</p><div className="flex gap-4 text-xs text-slate-500"><span><Users size={12} className="mr-1 inline" />{c.studentIds.length}</span><span>{as.length} {tr('งาน', 'assignments')}</span></div><Progress value={rate(c)} label={`${c.code} submission rate`} />
               <div className="flex gap-2"><button className="btn-primary btn-sm flex-1" onClick={() => setOpen(c.id)}>{tr('รายละเอียด', 'Details')}</button><button className="btn-outline btn-sm" aria-label="edit" onClick={() => setEdit(c)}><Edit3 size={14} /></button></div></div></Card>) })}</div>)}
       {edit && <CourseForm course={edit === 'new' ? undefined : edit} onClose={() => setEdit(null)} />}
       {open && <CourseDrawer id={open} onClose={() => setOpen(null)} onEdit={c => { setOpen(null); setEdit(c) }} />}

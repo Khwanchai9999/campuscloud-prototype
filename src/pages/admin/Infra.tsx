@@ -11,8 +11,8 @@ const FUTURE = [['AuthenticationService', 'SSO / OIDC ของมหาวิ�
 const ST: Record<InfraItem['status'], [string, 'slate' | 'green' | 'amber' | 'purple']> = { unknown: ['ยังไม่ทราบ', 'slate'], available: ['มีพร้อม', 'green'], integration: ['ต้องเชื่อมต่อ', 'amber'], na: ['ไม่เกี่ยวข้อง', 'purple'] }
 
 export default function Infra() {
-  const { db, update, tr, toast, audit } = useApp(); const [sp, setSp] = useSearchParams(); const [tab, setTab] = useState(sp.get('tab') ?? 'overview')
-  const go = (t: string) => { setTab(t); setSp(t === 'overview' ? {} : { tab: t }, { replace: true }) }
+  const { db, update, tr, toast, audit } = useApp(); const [sp, setSp] = useSearchParams(); const tab = sp.get('tab') ?? 'overview'
+  const go = (t: string) => { setSp(t === 'overview' ? {} : { tab: t }, { replace: true }) }
   const q = db.quota; const [qf, setQf] = useState({ ...q }); const [dom, setDom] = useState(db.domain.reserved.join(', ')); const [sub, setSub] = useState(''); const [subMsg, setSubMsg] = useState<{ ok: boolean; m: string } | null>(null); const [qerr, setQerr] = useState('')
   const [ex, setEx] = useState({ scope: '', note: '', projects: 15 })
   const saveQuota = () => { if ([qf.maxProjects, qf.maxActive, qf.maxStorageMB, qf.buildMinutes, qf.concurrentBuilds, qf.expiryDays].some(n => !(n > 0))) return setQerr(tr('ทุกค่าต้องมากกว่า 0', 'All values must be > 0')); if (qf.maxActive > qf.maxProjects) return setQerr(tr('โปรเจกต์ที่ใช้งานพร้อมกันต้องไม่เกินจำนวนโปรเจกต์สูงสุด', 'Active cannot exceed max projects')); setQerr(''); update(d => { Object.assign(d.quota, { maxProjects: qf.maxProjects, maxActive: qf.maxActive, maxStorageMB: qf.maxStorageMB, buildMinutes: qf.buildMinutes, concurrentBuilds: qf.concurrentBuilds, expiryDays: qf.expiryDays }) }); audit('ปรับโควตาระบบ (จำลอง)'); toast(tr('บันทึกโควตาแล้ว', 'Quota saved')) }

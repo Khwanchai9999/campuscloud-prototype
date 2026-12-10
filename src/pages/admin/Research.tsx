@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Check as CheckIcon, FlaskConical, RotateCcw, Search, X } from 'lucide-react'
 import { useApp } from '../../lib/store'
-import { Badge, Card, Empty, Field, Notice, PageHeader, Progress, Segmented, Select, StatusBadge, Tabs, TextInput, DemoTag } from '../../components/ui'
+import { Badge, Card, Empty, Field, Notice, Progress, Segmented, Select, StatusBadge, Tabs, TextInput, DemoTag } from '../../components/ui'
 import { daysFrom, fmtDate, sleep, uid } from '../../lib/util'
 import type { ResearchResult } from '../../lib/types'
+import { Masthead } from '../../components/viz'
 
 type Lib = { kind: ResearchResult['kind']; title: string; category: string; summary: string; skills: string[]; sourceType: string; kw: string }
 const LIB: Lib[] = [
@@ -50,7 +51,8 @@ export default function Research() {
   const shown = db.research.filter(r => !flt || r.status === flt)
   return (
     <div>
-      <PageHeader icon={<FlaskConical size={20} />} title="AI Research Center" desc={tr('จำลองการค้นคว้าข้อมูลอาชีพจากคลังข้อมูลสาธิต — ไม่มีการเรียก AI หรือเว็บภายนอก ผลทุกรายการต้องผ่านการอนุมัติจากผู้ดูแลก่อนเข้าแคตาล็อก', 'Simulated research from a static demo library — no external AI or web calls. Every result needs admin approval before entering catalogs.')} actions={<DemoTag />} />
+      <Masthead icon={<FlaskConical size={20} />} accent="#0891B2" title="AI Research Center" desc={tr('จำลองการค้นคว้าข้อมูลอาชีพจากคลังข้อมูลสาธิต — ไม่มีการเรียก AI หรือเว็บภายนอก ผลทุกรายการต้องผ่านการอนุมัติจากผู้ดูแลก่อนเข้าแคตาล็อก', 'Simulated research from a static demo library — no external AI or web calls. Every result needs admin approval before entering catalogs.')} actions={<DemoTag />} />
+      <ol className="mb-4 grid gap-3 sm:grid-cols-4" aria-label={tr('ขั้นตอนการอนุมัติ', 'Review pipeline')}>{([['pending', tr('รอตรวจ', 'Awaiting review'), '#D97706'], ['revision', tr('ขอแก้ไข', 'Revision'), '#2563EB'], ['approved', tr('อนุมัติเข้าแคตาล็อก', 'Approved'), '#16A34A'], ['rejected', tr('ไม่อนุมัติ', 'Rejected'), '#DB2777']] as const).map(([k, l, color], i) => <li key={k}><button className="card w-full p-3 text-left" style={{ borderTop: `3px solid ${color}` }} onClick={() => { setTab('review'); setFlt(k) }}><span className="text-xs text-slate-500">{i + 1}. {l}</span><b className="block text-2xl">{db.research.filter(r => r.status === k).length}</b></button></li>)}</ol>
       <Tabs value={tab} onChange={setTab} tabs={[{ id: 'request', label: tr('คำขอวิจัย', 'New request') }, { id: 'review', label: tr('ตรวจสอบผลลัพธ์', 'Review results'), count: db.research.filter(r => r.status === 'pending').length }, { id: 'history', label: tr('ประวัติ', 'History'), count: db.researchReqs.length }]} />
       {tab === 'request' && <Card><div className="grid gap-4 md:grid-cols-2"><Field label={tr('หัวข้อ', 'Topic')} required error={err}><TextInput value={f.topic} onChange={e => setF({ ...f, topic: e.target.value })} placeholder="e.g. DevOps / cloud careers" /></Field>
         <Field label={tr('ประเภทผลลัพธ์', 'Result type')}><Select value={f.type} onChange={e => setF({ ...f, type: e.target.value })}><option value="all">{tr('ทุกประเภท', 'All')}</option>{Object.entries(KIND_TH).map(([k, v]) => <option key={k} value={k}>{v} ({k})</option>)}</Select></Field>

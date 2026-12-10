@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {ArrowRight, BadgeCheck, Building2, CheckCircle2, ChevronDown, Cloud, Compass, FolderKanban, GitBranch, GraduationCap, Languages, Moon, Rocket, ShieldCheck, Sparkles, Sun, Users, Zap, Play, Menu as MenuIcon, X} from 'lucide-react'
-import { Logo } from '../../components/Layout'
+import { Logo } from '../../components/Brand'
 import { Github } from '../../components/icons'
 import { useApp } from '../../lib/store'
 import { Badge, Progress } from '../../components/ui'
@@ -116,22 +116,22 @@ export default function Landing() {
       <header className="sticky top-0 z-40 glass border-b">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
           <Logo />
-          <nav className="ml-6 hidden items-center gap-1 md:flex" aria-label="Primary">{links.map(l => <a key={l[0]} href={l[0]} className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">{l[1]}</a>)}</nav>
+          <nav className="ml-6 hidden items-center gap-1 lg:flex" aria-label="Primary">{links.map(l => <a key={l[0]} href={l[0]} className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">{l[1]}</a>)}</nav>
           <div className="ml-auto flex items-center gap-1">
             <button className="btn-ghost !p-2" aria-label={`TH EN Language ${lang === 'th' ? 'TH' : 'EN'}`} onClick={() => update(d => { d.session.lang = lang === 'th' ? 'en' : 'th' })}><Languages size={18} /><span className="text-xs font-semibold">{lang === 'th' ? 'TH' : 'EN'}</span></button>
             <button className="btn-ghost !p-2" aria-label="Theme" onClick={() => update(d => { d.session.theme = d.session.theme === 'dark' ? 'light' : 'dark' })}>{db.session.theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
             <Link to="/login" className="btn-outline hidden sm:inline-flex">{tr('เข้าสู่ระบบ', 'Sign in')}</Link>
-            <button className="btn-ghost !p-2 md:hidden" aria-label="Menu" onClick={() => setMenu(!menu)}>{menu ? <X size={20} /> : <MenuIcon size={20} />}</button>
+            <button className="btn-ghost !p-2 lg:hidden" aria-label="Menu" onClick={() => setMenu(!menu)}>{menu ? <X size={20} /> : <MenuIcon size={20} />}</button>
           </div>
         </div>
-        {menu && <div className="border-t border-slate-100 px-4 py-3 md:hidden dark:border-slate-800">{links.map(l => <a key={l[0]} onClick={() => setMenu(false)} href={l[0]} className="block rounded-lg px-3 py-2 text-sm">{l[1]}</a>)}<Link to="/login" className="mt-2 block rounded-lg px-3 py-2 text-sm font-medium text-brand">{tr('เข้าสู่ระบบ', 'Sign in')}</Link></div>}
+        {menu && <div className="border-t border-slate-100 px-4 py-3 lg:hidden dark:border-slate-800">{links.map(l => <a key={l[0]} onClick={() => setMenu(false)} href={l[0]} className="block rounded-lg px-3 py-2 text-sm">{l[1]}</a>)}<Link to="/login" className="mt-2 block rounded-lg px-3 py-2 text-sm font-medium text-brand">{tr('เข้าสู่ระบบ', 'Sign in')}</Link></div>}
       </header>
 
       <CinematicHero onDemo={tryDemo} />
       <Journey />
       <SixSystems />
 
-      <section id="workflow" className="bg-violet-50/50 py-16 dark:bg-white/[0.03]">
+      <section id="workflow" className="cv-auto bg-violet-50/50 py-16 dark:bg-white/[0.03]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <h2 className="text-center text-3xl font-bold tracking-tight text-navy dark:text-white">{tr('จาก Repository ถึงอาชีพ ใน 5 ขั้นตอน', 'From repository to career in 5 steps')}</h2>
           <div className="mt-10 grid gap-3 sm:grid-cols-5" role="tablist">
@@ -141,13 +141,13 @@ export default function Landing() {
         </div>
       </section>
 
-      <section id="benefits" className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
+      <section id="benefits" className="cv-auto mx-auto max-w-7xl px-4 py-16 sm:px-6">
         <h2 className="text-center text-3xl font-bold tracking-tight text-navy dark:text-white">{tr('ประโยชน์สำหรับทุกบทบาท', 'Benefits for every role')}</h2>
         <div className="mt-6 flex justify-center gap-2" role="tablist">{([['student', GraduationCap, tr('นักศึกษา', 'Students')], ['instructor', Users, tr('อาจารย์', 'Instructors')], ['company', Building2, tr('บริษัท', 'Companies')]] as const).map(([k, I, l]) => <button key={k} role="tab" aria-selected={aud === k} onClick={() => setAud(k)} className={cx('flex items-center gap-2 rounded-full px-5 py-2 text-sm font-medium', aud === k ? 'bg-brand text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300')}><I size={16} />{l}</button>)}</div>
         <div className="mx-auto mt-6 grid max-w-4xl gap-3 sm:grid-cols-2">{benefits[aud].map(b => <div key={b} className="card flex gap-3 p-4 text-sm animate-fadeIn"><Zap size={18} className="mt-0.5 shrink-0 text-warn" />{b}</div>)}</div>
       </section>
 
-      <section id="demo" className="bg-violet-50/50 py-16 dark:bg-white/[0.03]">
+      <section id="demo" className="cv-auto bg-violet-50/50 py-16 dark:bg-white/[0.03]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <h2 className="text-center text-3xl font-bold tracking-tight text-navy dark:text-white">{tr('ลองเล่นได้ทันที', 'Try it right here')}</h2>
           <p className="muted mx-auto mt-2 max-w-xl text-center">{tr('ตัวอย่างย่อทั้งหมดเป็นการจำลองในเบราว์เซอร์', 'These mini demos run entirely in your browser.')}</p>
@@ -159,7 +159,7 @@ export default function Landing() {
         <div className="grid gap-4 sm:grid-cols-3">{[[ShieldCheck, tr('ความเป็นส่วนตัวเป็นค่าเริ่มต้น', 'Private by default'), tr('Portfolio เป็น Private จนกว่านักศึกษาจะเลือกแชร์', 'Portfolio stays private until you share.')], [BadgeCheck, tr('หลักฐานก่อนคำกล่าวอ้าง', 'Evidence over claims'), tr('ทักษะต้องมีหลักฐานที่ตรวจสอบได้', 'Skills need verifiable evidence.')], [GitBranch, tr('พร้อมต่อยอดสู่ Backend จริง', 'Ready for a real backend'), tr('โครงสร้าง Service Layer แยกชัดเจน', 'Clean service-layer boundaries.')]].map(([I, t, d], i) => { const Ic = I as typeof ShieldCheck; return <div key={i} className="card p-5"><Ic className="text-brand" /><h3 className="mt-2 font-semibold">{t as string}</h3><p className="muted mt-1">{d as string}</p></div> })}</div>
       </section>
 
-      <section id="faq" className="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
+      <section id="faq" className="cv-auto mx-auto max-w-3xl px-4 pb-16 sm:px-6">
         <h2 className="mb-6 text-center text-3xl font-bold tracking-tight text-navy dark:text-white">FAQ</h2>
         <div className="space-y-2">{faqs.map((f, i) => (
           <div key={i} className="card overflow-hidden"><button aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)} className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left font-medium">{f[0]}<ChevronDown size={18} className={cx('shrink-0 transition', open === i && 'rotate-180')} /></button>{open === i && <p className="muted px-5 pb-4">{f[1]}</p>}</div>

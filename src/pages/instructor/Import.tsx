@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Download, FileUp, Upload } from 'lucide-react'
 import { useApp, useUser } from '../../lib/store'
-import { Badge, Card, Field, FileInput, Notice, PageHeader, Radio, Select, Stepper, TableWrap, Toggle } from '../../components/ui'
-import { download, parseCSV, toCSV, uid } from '../../lib/util'
+import { Badge, Card, Field, FileInput, Notice, Radio, Select, Stepper, TableWrap, Toggle, Progress } from '../../components/ui'
+import { Donut, Masthead, Panel } from '../../components/viz'
+import { download, parseCSV, toCSV, uid, fmtDate } from '../../lib/util'
 import { pushNotif } from '../../lib/actions'
 import type { Submission } from '../../lib/types'
 
@@ -95,7 +96,7 @@ export default function Import() {
   const steps = [tr('ประเภทข้อมูล', 'Type'), tr('อัปโหลด', 'Upload'), tr('จับคู่คอลัมน์', 'Map'), tr('จับคู่นักศึกษา', 'Match'), tr('ตรวจปัญหา', 'Review'), tr('ตัวอย่าง', 'Preview'), tr('ยืนยัน', 'Confirm'), tr('สรุป', 'Summary')]
   return (
     <div>
-      <PageHeader icon={<FileUp size={20} />} title={tr('นำเข้าข้อมูลแบบ Hybrid', 'Hybrid data import')} desc={tr('นำเข้าข้อมูลที่ส่งออกจาก Teams/LMS เป็น CSV หรือ XLSX — ไม่เชื่อมต่อ Microsoft Teams/Graph จริง (จุดเชื่อมต่อในอนาคต)', 'Import CSV/XLSX exported from Teams/LMS — no real Microsoft Teams/Graph connection (future integration point).')} />
+      <Masthead icon={<FileUp size={20} />} accent="#DB2777" title={tr('นำเข้าข้อมูลแบบ Hybrid', 'Hybrid data import')} desc={tr('นำเข้าข้อมูลที่ส่งออกจาก Teams/LMS เป็น CSV หรือ XLSX — ไม่เชื่อมต่อ Microsoft Teams/Graph จริง (จุดเชื่อมต่อในอนาคต)', 'Import CSV/XLSX exported from Teams/LMS — no real Microsoft Teams/Graph connection (future integration point).')} stats={[[tr('นำเข้าแล้ว', 'Imported rows'), db.imports.reduce((n, i) => n + i.imported, 0)], [tr('รอบ', 'Runs'), db.imports.length]]} />
       <Notice tone="blue">{tr('ข้อมูลที่นำเข้าเป็น Private โดยค่าเริ่มต้น ไม่เข้า Portfolio สาธารณะ และนักศึกษาจะได้รับแจ้งเตือน', 'Imported records stay private by default, never go public, and students are notified.')}</Notice>
       <div className="my-5"><Stepper steps={steps} current={step} /></div>
       <Card>
@@ -117,7 +118,10 @@ export default function Import() {
         {step < 6 && <div className="mt-6 flex justify-between"><button className="btn-outline" disabled={step === 0} onClick={() => setStep(step - 1)}>{tr('ย้อนกลับ', 'Back')}</button><button className="btn-primary" onClick={next}>{tr('ถัดไป', 'Next')}</button></div>}
         {step === 6 && <div className="mt-6"><button className="btn-outline" onClick={() => setStep(5)}>{tr('ย้อนกลับ', 'Back')}</button></div>}
       </Card>
-      <Card title={tr('ประวัติการนำเข้า', 'Import history')} className="mt-6"><TableWrap><table className="w-full text-sm"><thead><tr><th className="th">{tr('ไฟล์', 'File')}</th><th className="th">{tr('ประเภท', 'Type')}</th><th className="th">{tr('นำเข้า', 'Imported')}</th><th className="th">{tr('ปัญหา', 'Issues')}</th></tr></thead><tbody>{db.imports.map(i => <tr key={i.id}><td className="td">{i.filename}</td><td className="td">{i.type}</td><td className="td">{i.imported}/{i.total}</td><td className="td text-xs text-slate-500">dup {i.dup} · missing {i.missing} · unmatched {i.unmatched}</td></tr>)}</tbody></table></TableWrap></Card>
+      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+        <Panel title={tr('คุณภาพข้อมูลที่เคยนำเข้า', 'Quality of past imports')}><Donut label="import quality" items={[{ label: tr('นำเข้าได้', 'Imported'), value: db.imports.reduce((n, i) => n + i.imported, 0), color: '#16A34A' }, { label: tr('ซ้ำ', 'Duplicate'), value: db.imports.reduce((n, i) => n + i.dup, 0), color: '#D97706' }, { label: tr('ข้อมูลขาด', 'Missing'), value: db.imports.reduce((n, i) => n + i.missing, 0), color: '#DB2777' }, { label: tr('จับคู่ไม่ได้', 'Unmatched'), value: db.imports.reduce((n, i) => n + i.unmatched, 0), color: '#64748B' }]} /></Panel>
+        <Panel className="lg:col-span-2" title={tr('ประวัติการนำเข้า', 'Import history')}>{db.imports.length === 0 ? <p className="muted">{tr('ยังไม่มีการนำเข้า', 'No imports yet.')}</p> : <ol className="space-y-3 border-l-2 border-pink-300 pl-4 dark:border-pink-800">{db.imports.map(i => <li key={i.id}><p className="text-sm font-medium">{i.filename} <Badge>{i.type}</Badge></p><p className="text-xs text-slate-500">{fmtDate(i.date, 'th')} · {i.imported}/{i.total} {tr('นำเข้า', 'imported')} · {tr('ซ้ำ', 'dup')} {i.dup} · {tr('ขาด', 'missing')} {i.missing} · {tr('จับคู่ไม่ได้', 'unmatched')} {i.unmatched}</p><Progress value={i.total ? i.imported / i.total * 100 : 0} tone="green" label={`${i.filename} imported share`} /></li>)}</ol>}</Panel>
+      </div>
       <span className="hidden">{toCSV([[]])}</span>
     </div>
   )

@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Donut } from '../../components/viz'
 import { Activity, Briefcase, Cloud, Database, GraduationCap, HardDrive, Sparkles, Users } from 'lucide-react'
 import { useApp } from '../../lib/store'
 import { Badge, Card, DemoTag, Notice, PageHeader, PageSkeleton, StatCard, useFakeLoad } from '../../components/ui'
@@ -41,7 +42,7 @@ export default function System() {
       <p className="-mt-3 flex items-center gap-2 text-xs text-slate-500"><StatusPulse />{tr('ตัวเลขทรัพยากรเป็นการจำลอง ไม่ใช่การวัดจากเซิร์ฟเวอร์จริง', 'Resource figures are simulated, not measured from real servers.')} <Link className="text-brand hover:underline" to="/app/infra?tab=topology">{tr('ดูแผนผังเซิร์ฟเวอร์', 'View server topology')}</Link></p>
       <div className="grid gap-6 lg:grid-cols-3">
         <Card title={tr('Build และผู้ใช้ต่อวัน (จำลอง)', 'Builds & users / day (simulated)')} className="lg:col-span-2"><div className="h-64" role="img" aria-label="Area chart of simulated builds and users"><ResponsiveContainer width="100%" height="100%"><AreaChart data={d.days} margin={{ left: -20 }}><CartesianGrid strokeDasharray="3 3" strokeOpacity={0.3} /><XAxis dataKey="d" tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 11 }} /><Tooltip /><Area dataKey="users" stroke="#06B6D4" fill="#06B6D433" name="users" /><Area dataKey="builds" stroke="#4F46E5" fill="#4F46E533" name="builds" /></AreaChart></ResponsiveContainer></div></Card>
-        <Card title={tr('สถานะ Deployment', 'Deployment status')}><div className="h-64" role="img" aria-label="Pie chart of deployment status"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={d.byStatus} dataKey="value" nameKey="name" innerRadius={45} outerRadius={80} label>{d.byStatus.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}</Pie><Tooltip /></PieChart></ResponsiveContainer></div></Card>
+        <Card title={tr('สถานะ Deployment', 'Deployment status')}><Donut label="deployment status" items={d.byStatus.map((s, i) => ({ label: s.name, value: s.value, color: COLORS[i % COLORS.length] }))} /></Card>
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Frameworks"><div className="h-56"><ResponsiveContainer width="100%" height="100%"><BarChart data={d.fw} margin={{ left: -20 }}><CartesianGrid strokeDasharray="3 3" strokeOpacity={0.3} /><XAxis dataKey="name" tick={{ fontSize: 11 }} /><YAxis allowDecimals={false} tick={{ fontSize: 11 }} /><Tooltip /><Bar dataKey="n" fill="#7C3AED" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div></Card>

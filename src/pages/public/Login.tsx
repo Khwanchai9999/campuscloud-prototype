@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, GraduationCap, Users, Building2, ShieldCheck, Languages, ArrowLeft, Info, Moon, Sun } from 'lucide-react'
-import { Logo, ROLE_LABEL } from '../../components/Layout'
+import { Logo, ROLE_LABEL } from '../../components/Brand'
 import { useApp } from '../../lib/store'
 import { Field, Modal, Notice, Segmented, TextInput, Check } from '../../components/ui'
 import { isEmail } from '../../lib/util'

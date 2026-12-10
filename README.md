@@ -1,17 +1,19 @@
 # CampusCloud Interactive Prototype — From Classroom to Career
 
-Frontend-only interactive prototype (React 18 + TypeScript + Tailwind + Vite). All data is fictional demo data kept in `localStorage` (`campuscloud.v1`). Every simulated operation is labelled in the UI.
+Frontend-only interactive prototype (React 19 + TypeScript + Tailwind + Vite). All data is fictional demo data kept in `localStorage` (`campuscloud.v1`). Every simulated operation is labelled in the UI.
 
 ## Run
 ```
 npm install
 npm run dev        # development
 npm run build      # production build -> dist/ (HashRouter, relative base: can be opened from any static host)
+npm run typecheck
+npm test             # Playwright (needs Google Chrome installed); builds and serves on port 4317
 ```
 Demo accounts are on the login page (Student / Instructor / Company / Admin). Use the role switcher in the top bar, and **Profile menu → Reset demo data** (or Admin → Data → Backup/reset) to restore the seed.
 
 ## Pages (23)
-Public: Landing, Login · Student: Dashboard, My Deployments, Deploy Wizard (5 steps), Deployment Details (5 tabs), Assignments, Portfolio (+wizard, external import, Project Inbox), Skill Passport, Career Explorer (Recommended / Internships / Companies / Skill Gap / Roadmap / Saved + simulated assistant) · Instructor: Dashboard, Courses, Assignments, Assessment Center, Hybrid Import (8 steps, real CSV/XLSX parsing) · Admin: System Overview, Users, Infrastructure (9 tabs), Data Management (8 tabs), AI Research Center · Company: Dashboard, Talent Explorer, Candidate Profile · Shared: Settings, Global Search (Ctrl+K), Notifications.
+Public: Landing, Login · Student: Dashboard, My Deployments, Deploy Wizard (5 steps), Deployment Details (5 tabs), Assignments, Portfolio (+wizard, external import, Project Inbox), Skill Passport, Career Explorer (Recommended / Internships / Companies / Skill Gap / Roadmap / Saved + simulated assistant) · Instructor: Dashboard, Courses, Assignments, Assessment Center, Hybrid Import (8 steps, real CSV/XLSX parsing) · Admin: System Overview, Users, Infrastructure (9 tabs), Data Management (includes Import history and Data quality tabs), AI Research Center · Company: Dashboard, Talent Explorer, Candidate Profile · Shared: Settings, Global Search (Ctrl+K), Notifications.
 
 ## Cross-role workflows verified
 1. GitHub repo → simulated build → Deployment → Project Inbox → Portfolio → skill evidence → Career recommendations.
@@ -25,7 +27,7 @@ Public: Landing, Login · Student: Dashboard, My Deployments, Deploy Wizard (5 s
 Portfolio defaults to Private · no GPA ranking or display · AI suggestions never certify a skill (student confirms, instructor verifies) · match score = profile compatibility, not hiring probability · historical internships are never shown as openings · "no evidence" is never presented as "no ability".
 
 ## Limitations (prototype)
-No real backend, auth, GitHub OAuth, Teams/Graph, build runner, DNS/SSL, AI, scraping or payments. Permissions are simulated client-side. Uploaded files ≤300 KB are stored as data URLs, larger ones keep metadata only. Deployment supports GitHub repositories only (no ZIP / folder / VPS). The example domain `apps.it.example.edu` is fictional. Bundle is a single ~1.4 MB chunk (no code-splitting yet).
+No real backend, auth, GitHub OAuth, Teams/Graph, build runner, DNS/SSL, AI, scraping or payments. Permissions are simulated client-side. Uploaded files ≤300 KB are stored as data URLs, larger ones keep metadata only. Deployment supports GitHub repositories only (no ZIP / folder / VPS). The example domain `apps.it.example.edu` is fictional. Pages are code-split; the shared entry chunk is about 400 kB (126 kB gzip).
 
 ## Backend integration points
 `AuthenticationService` (SSO/OIDC), `GitHubService` (GitHub App), `BuildService`, `DeploymentService`, `StorageService`, `DomainService`, `NotificationService`, `AIResearchService`, `TeamsImportService`. Today these are mocked by `src/lib/store.tsx` (state + persistence), `src/lib/build.ts` (timer-driven build), `src/lib/engine.ts` (deterministic recommendation engine) and `src/lib/seed.ts`.

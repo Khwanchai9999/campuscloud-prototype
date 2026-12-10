@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { Bot, Sparkles } from 'lucide-react'
 import { useApp } from '../lib/store'
-import { CareerAssistant } from '../pages/student/CareerAssistant'
+const CareerAssistant = lazy(() => import('../pages/student/CareerAssistant').then(m => ({ default: m.CareerAssistant })))
 
 /** Floating AI Career Coach (simulated, deterministic, local data only) */
 export function FloatingCoach() {
@@ -12,7 +12,7 @@ export function FloatingCoach() {
         <span className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white/20 backdrop-blur"><Bot size={22} className="animate-floaty" /><Sparkles size={11} className="absolute -right-0.5 -top-0.5 text-cyan-200" /></span>
         <span className="hidden sm:block">{tr('AI Coach', 'AI Coach')}<span className="ml-1 rounded bg-white/25 px-1 text-[9px] uppercase">sim</span></span>
       </button>
-      {open && <CareerAssistant onClose={() => setOpen(false)} />}
+      {open && <Suspense fallback={null}><CareerAssistant onClose={() => setOpen(false)} /></Suspense>}
     </>
   )
 }

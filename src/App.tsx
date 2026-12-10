@@ -1,9 +1,11 @@
 import { Suspense, lazy, useEffect } from 'react'
 import { Navigate, Route, Routes, Link } from 'react-router-dom'
-import { Layout } from './components/Layout'
+import { PageSkeleton } from './components/ui'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { useApp } from './lib/store'
 import { simulateBuild, isBuilding } from './lib/build'
 import type { Role } from './lib/types'
+const Layout = lazy(() => import('./components/Layout').then(m => ({ default: m.Layout })))
 const Landing = lazy(() => import('./pages/public/Landing'))
 const Login = lazy(() => import('./pages/public/Login'))
 const StudentDashboard = lazy(() => import('./pages/student/Dashboard'))
@@ -53,7 +55,8 @@ export default function App() {
     db.deployments.filter(d => ['queued', 'building'].includes(d.status) && !isBuilding(d.id)).forEach(d => simulateBuild({ update, depId: d.id, getDep: () => d, speed: 1.5 }))
   }, []) // eslint-disable-line
   return (
-    <Suspense fallback={<div className="p-10 text-center text-sm text-slate-500" role="status">Loading…</div>}>
+    <ErrorBoundary>
+    <Suspense fallback={<div className="mx-auto max-w-5xl p-6"><PageSkeleton /></div>}>
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
@@ -84,5 +87,6 @@ export default function App() {
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     </Suspense>
+    </ErrorBoundary>
   )
 }

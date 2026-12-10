@@ -1,25 +1,18 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ErrorBoundary } from './ErrorBoundary'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   Home, Rocket, BookOpen, FolderKanban, BadgeCheck, Compass, Settings, Users, Server, Database, Sparkles, LayoutDashboard, GraduationCap, ClipboardCheck, FileUp, Building2,
   Bell, Search, Menu as MenuIcon, Sun, Moon, PanelLeftClose, PanelLeftOpen, LogOut, RotateCcw, Languages, ChevronRight, X, Briefcase, UserSearch, ShieldCheck, Repeat, Cloud, BellRing, Trash2, CheckCheck,
 } from 'lucide-react'
 import { useApp } from '../lib/store'
-import { Avatar, Badge, Menu, Modal, useConfirm, Toasts } from './ui'
+import { Avatar, Badge, Menu, Modal, PageSkeleton, useConfirm, Toasts } from './ui'
 import { cx, relTime } from '../lib/util'
 import { FloatingCoach } from './FloatingCoach'
+import { Logo, ROLE_LABEL } from './Brand'
 import { ACHIEVEMENTS, achievementDone } from '../lib/achievements'
 import { pushNotif } from '../lib/actions'
 import type { Role, DB } from '../lib/types'
-
-export function Logo({ light, size = 32 }: { light?: boolean; size?: number }) {
-  return (
-    <span className="inline-flex items-center gap-2">
-      <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#2563EB" /><stop offset="1" stopColor="#7C3AED" /></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#lg)" /><path d="M10 21a4 4 0 0 1 .6-7.95A5.5 5.5 0 0 1 21 12.5a4.25 4.25 0 0 1 .5 8.5H10z" fill="#fff" /><path d="M13 17.5l2.2 2.2 4-4.2" stroke="#7C3AED" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
-      <span className={cx('text-lg font-bold tracking-tight', light ? 'text-white' : 'text-navy dark:text-white')}>Campus<span className="text-brand">Cloud</span></span>
-    </span>
-  )
-}
 
 interface NavItem { to: string; th: string; en: string; icon: ReactNode; end?: boolean }
 export const NAV: Record<Role, NavItem[]> = {
@@ -54,7 +47,6 @@ export const NAV: Record<Role, NavItem[]> = {
     { to: '/app/settings', th: 'ตั้งค่า', en: 'Settings', icon: <Settings size={18} /> },
   ],
 }
-export const ROLE_LABEL: Record<Role, [string, string]> = { student: ['นักศึกษา', 'Student'], instructor: ['อาจารย์', 'Instructor'], company: ['บริษัท', 'Company'], admin: ['ผู้ดูแลระบบ', 'Administrator'] }
 const CRUMBS: Record<string, [string, string]> = {
   deployments: ['Deploy', 'Deploy'], new: ['สร้างใหม่', 'New'], assignments: ['รายวิชาและงาน', 'Courses & Assignments'], portfolio: ['Portfolio', 'Portfolio'], skills: ['ทักษะของฉัน', 'My Skills'], career: ['สายงานและฝึกงาน', 'Careers & Internships'],
   settings: ['ตั้งค่า', 'Settings'], courses: ['จัดการรายวิชา', 'Courses'], 'manage-assignments': ['จัดการงาน', 'Assignments'], assessment: ['ศูนย์ประเมินผล', 'Assessment Center'], import: ['นำเข้าข้อมูล', 'Import'],
@@ -228,7 +220,7 @@ export function Layout() {
 
   return (
     <div className="flex min-h-screen">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[200] focus:rounded-lg focus:bg-brand focus:px-3 focus:py-2 focus:text-white">{tr('ข้ามไปเนื้อหาหลัก', 'Skip to content')}</a>
+      <a href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }} className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[200] focus:rounded-lg focus:bg-brand focus:px-3 focus:py-2 focus:text-white">{tr('ข้ามไปเนื้อหาหลัก', 'Skip to content')}</a>
       {/* desktop sidebar */}
       <aside className={cx('sticky top-0 hidden h-screen shrink-0 flex-col glass border-r transition-all lg:flex', collapsed ? 'w-[72px]' : 'w-64')}>
         <div className={cx('flex h-16 items-center border-b border-slate-100 px-4 dark:border-slate-800', collapsed && 'justify-center px-0')}>
@@ -275,11 +267,11 @@ export function Layout() {
               ]} />
           </div>
         </header>
-        <main id="main" className="mx-auto min-w-0 w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main id="main" tabIndex={-1} className="focus:outline-none mx-auto min-w-0 w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-1 text-xs text-slate-500">
             {crumbs.map((c, i) => <span key={i} className="flex items-center gap-1">{i > 0 && <ChevronRight size={12} />}{i === crumbs.length - 1 ? <span aria-current="page" className="font-medium text-slate-700 dark:text-slate-200">{c.label}</span> : <Link className="hover:text-brand" to={c.to}>{c.label}</Link>}</span>)}
           </nav>
-          <div key={loc.pathname} className="min-w-0 animate-fadeIn"><Outlet /></div>
+          <div key={loc.pathname} className="min-w-0 animate-fadeIn"><ErrorBoundary resetKey={loc.pathname}><Suspense fallback={<PageSkeleton />}><Outlet /></Suspense></ErrorBoundary></div>
         </main>
         <footer className="border-t border-slate-200 px-6 py-3 text-center text-xs text-slate-500 dark:border-slate-800">
           <ShieldCheck size={12} className="mr-1 inline" />{tr('CampusCloud ต้นแบบเพื่อการสาธิต — บทบาทและสิทธิ์เป็นการจำลองฝั่ง Client ไม่ใช่ระบบความปลอดภัยจริง', 'CampusCloud demonstration prototype — roles/permissions are client-side simulation, not production security.')}

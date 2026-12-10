@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, BadgeCheck, BookOpen, Briefcase, Cloud, Code2, Compass, FolderKanban, GitBranch, GraduationCap, Rocket, Server, ShieldCheck, Sparkles, Users, Building2, Bot } from 'lucide-react'
 import { useApp } from '../lib/store'
@@ -20,7 +20,7 @@ function Orbits() {
         <circle cx="870" cy="450" r="6" fill="#22D3EE" /><circle cx="120" cy="450" r="5" fill="#EC4899" />
         <defs><linearGradient id="og"><stop offset="0" stopColor="#22D3EE" /><stop offset="1" stopColor="#A855F7" /></linearGradient></defs>
       </svg>
-      {FLOATERS.map(({ I, c, d }, i) => <span key={i} className={cx('absolute hidden h-11 w-11 items-center justify-center rounded-2xl border border-white/30 bg-white/10 text-white shadow-[0_0_24px_rgba(168,85,247,.5)] backdrop-blur animate-floaty md:flex', c)} style={{ animationDelay: d }}><I size={20} /></span>)}
+      {FLOATERS.map(({ I, c, d }, i) => <span key={i} className={cx('absolute hidden h-11 w-11 items-center justify-center rounded-2xl border border-white/30 bg-white/10 text-white shadow-[0_0_24px_rgba(168,85,247,.5)] backdrop-blur animate-floaty lg:flex', c)} style={{ animationDelay: d }}><I size={20} /></span>)}
     </div>
   )
 }
@@ -37,8 +37,8 @@ function RolePreview() {
   }[r]
   return (
     <div className="relative mx-auto w-full max-w-xl" >
-      <div className="absolute -inset-5 rounded-[2.2rem] bg-gradient-to-tr from-cyan-400/40 via-indigo-500/30 to-fuchsia-500/40 blur-2xl" aria-hidden />
-      <div className="relative overflow-hidden rounded-2xl border border-white/20 bg-[#0B1224]/90 shadow-2xl backdrop-blur">
+      <div className="absolute -inset-10" style={{ background: 'radial-gradient(closest-side at 20% 75%, rgba(34,211,238,.45), transparent), radial-gradient(closest-side at 80% 30%, rgba(217,70,239,.42), transparent), radial-gradient(closest-side, rgba(99,102,241,.4), transparent)' }} aria-hidden />
+      <div className="relative overflow-hidden rounded-2xl border border-white/20 bg-[#0B1224]/95 shadow-2xl">
         <div className="flex items-center gap-1.5 border-b border-white/10 px-4 py-2.5"><span className="h-2.5 w-2.5 rounded-full bg-red-400" /><span className="h-2.5 w-2.5 rounded-full bg-amber-400" /><span className="h-2.5 w-2.5 rounded-full bg-green-400" /><span className="ml-3 truncate rounded bg-white/10 px-2 py-0.5 text-[10px] text-slate-300">campuscloud.apps.it.example.edu</span><span className="ml-auto"><StatusPulse /></span></div>
         <div className="flex gap-1 p-2" role="tablist" aria-label="Role preview">{tabs.map(([k, I, l]) => <button key={k} role="tab" aria-selected={r === k} onClick={() => setR(k)} className={cx('flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-medium transition', r === k ? 'bg-gradient-to-r from-brand to-violet2 text-white' : 'text-slate-300 hover:bg-white/10')}><I size={13} />{l}</button>)}</div>
         <div key={r} className="animate-fadeIn space-y-3 p-4 pt-2">
@@ -53,9 +53,13 @@ function RolePreview() {
 }
 
 export function CinematicHero({ onDemo }: { onDemo: () => void }) {
-  const { tr } = useApp()
+  const { tr } = useApp(); const ref = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const el = ref.current; if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([e]) => el.toggleAttribute('data-offscreen', !e.isIntersecting)); io.observe(el); return () => io.disconnect()
+  }, [])
   return (
-    <section className="hero-aurora noise relative overflow-hidden text-white">
+    <section ref={ref} className="hero-aurora noise relative overflow-hidden text-white">
       <AuroraBackdrop className="opacity-80" /><Orbits />
       <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-24">
         <div>
@@ -85,7 +89,7 @@ export function Journey() {
   useEffect(() => { const t = setTimeout(() => setOn(true), 300); return () => clearTimeout(t) }, [])
   const steps = [[BookOpen, tr('ห้องเรียน', 'Classroom'), tr('งานในรายวิชา', 'Coursework')], [Rocket, 'Deploy', tr('เผยแพร่ผลงาน (จำลอง)', 'Publish (simulated)')], [FolderKanban, 'Portfolio', tr('นักศึกษาเลือกแชร์', 'Student-controlled')], [BadgeCheck, tr('หลักฐานทักษะ', 'Skill evidence'), tr('ยืนยันโดยคุณ/อาจารย์', 'You/instructor confirm')], [Compass, tr('สายงาน', 'Career'), tr('อธิบายได้', 'Explainable')]] as const
   return (
-    <section id="journey" className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
+    <section id="journey" className="cv-auto mx-auto max-w-7xl px-4 py-16 sm:px-6">
       <Reveal><h2 className="text-center text-3xl font-bold tracking-tight text-navy dark:text-white">{tr('เส้นทางจากห้องเรียนสู่อาชีพ', 'The classroom-to-career journey')}</h2></Reveal>
       <div className="relative mt-12">
         <div className="absolute left-[10%] right-[10%] top-8 hidden h-1 rounded-full bg-slate-200 dark:bg-white/10 sm:block"><div className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-violet-500 to-pink-500 transition-all duration-[2200ms] ease-out" style={{ width: on || motionOff() ? '100%' : '0%' }} /></div>
@@ -108,7 +112,7 @@ export function SixSystems() {
     [ShieldCheck, 'Trust & Privacy', tr('Private ตามค่าเริ่มต้น ไม่จัดอันดับด้วยเกรด', 'Private by default, no GPA ranking'), 'from-emerald-500 to-teal-600'],
   ] as const
   return (
-    <section id="features" className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
+    <section id="features" className="cv-auto mx-auto max-w-7xl px-4 py-16 sm:px-6">
       <Reveal><div className="mx-auto max-w-2xl text-center"><h2 className="text-3xl font-bold tracking-tight text-navy dark:text-white">{tr('หกระบบ หนึ่งเส้นทางเดียว', 'Six systems, one journey')}</h2><p className="muted mt-2">{tr('Portfolio และ Skill Evidence เชื่อมทุกระบบเข้าด้วยกัน', 'Portfolio and skill evidence connect every system.')}</p></div></Reveal>
       <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{items.map(([I, t, d, g], i) => (
         <Reveal key={t} delay={i * 80}><article className="card spot group h-full p-6 transition hover:-translate-y-1"><span className={cx('flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-glow transition group-hover:scale-110', g)}><I size={22} /></span><h3 className="mt-4 text-lg font-bold">{t}</h3><p className="muted mt-1">{d}</p></article></Reveal>))}</div>

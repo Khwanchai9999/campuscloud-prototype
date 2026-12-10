@@ -151,7 +151,7 @@ export function Radio<T extends string>({ value, options, onChange, name }: { va
   )
 }
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: ReactNode }[]; onChange: (v: T) => void; label?: string }) {
-  return <div role="group" aria-label={label} className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">{options.map(o => <button key={o.id} type="button" aria-pressed={value === o.id} onClick={() => onChange(o.id)} className={cx('rounded-lg px-3 py-1.5 text-xs font-medium transition', value === o.id ? 'bg-white text-brand shadow-sm dark:bg-slate-700 dark:text-white' : 'text-slate-600 dark:text-slate-400')}>{o.label}</button>)}</div>
+  return <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap rounded-xl bg-slate-100 p-1 dark:bg-slate-800">{options.map(o => <button key={o.id} type="button" aria-pressed={value === o.id} onClick={() => onChange(o.id)} className={cx('rounded-lg px-3 py-1.5 text-xs font-medium transition', value === o.id ? 'bg-white text-brand shadow-sm dark:bg-slate-700 dark:text-white' : 'text-slate-600 dark:text-slate-400')}>{o.label}</button>)}</div>
 }
 export function SearchBox({ value, onChange, placeholder, className }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string }) {
   return <div className={cx('relative', className)}><Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input aria-label={placeholder ?? 'ค้นหา'} type="search" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder ?? 'ค้นหา…'} className="input pl-9" /></div>
