@@ -216,7 +216,7 @@ function useOverlay(open: boolean, onClose: () => void) {
     document.body.style.overflow = 'hidden'
     const el = ref.current
     const focusables = () => Array.from(el?.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])') ?? [])
-    setTimeout(() => (focusables().find(x => x.dataset.autofocus !== undefined) ?? focusables()[1] ?? focusables()[0])?.focus(), 30)
+    setTimeout(() => { if (!el?.contains(document.activeElement)) (focusables().find(x => x.dataset.autofocus !== undefined) ?? focusables()[1] ?? focusables()[0])?.focus() }, 30) // never steal focus the user already placed
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.stopPropagation(); onClose() }
       if (e.key === 'Tab') { const f = focusables(); if (!f.length) return; const first = f[0], last = f[f.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() } }

@@ -31,3 +31,7 @@ No real backend, auth, GitHub OAuth, Teams/Graph, build runner, DNS/SSL, AI, scr
 
 ## Backend integration points
 `AuthenticationService` (SSO/OIDC), `GitHubService` (GitHub App), `BuildService`, `DeploymentService`, `StorageService`, `DomainService`, `NotificationService`, `AIResearchService`, `TeamsImportService`. Today these are mocked by `src/lib/store.tsx` (state + persistence), `src/lib/build.ts` (timer-driven build), `src/lib/engine.ts` (deterministic recommendation engine) and `src/lib/seed.ts`.
+
+## Technical debt
+- **Performance:** Lighthouse mobile on the landing page is 69 (target 85); accepted for this prototype. Total blocking time is the main cost (about 3 s under simulated mobile throttling). Candidates: split the shared entry chunk (store, seed data, UI kit), load seed data on demand, and defer or simplify the landing page's animated sections.
+- **Lint:** the project has no ESLint configuration, so linting is not part of the checks.

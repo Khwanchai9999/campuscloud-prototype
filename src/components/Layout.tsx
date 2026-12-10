@@ -243,17 +243,18 @@ export function Layout() {
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 glass border-b px-3 sm:px-5">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-1 glass border-b px-2 sm:gap-2 sm:px-5">
           <button className="btn-ghost !p-2 lg:hidden" aria-label="Menu" onClick={() => setMobile(true)}><MenuIcon size={20} /></button>
           <button onClick={() => setSearch(true)} className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left text-sm text-slate-500 hover:border-brand sm:max-w-md dark:border-slate-700 dark:bg-slate-900" aria-label={tr('ค้นหา', 'Search')}>
             <Search size={16} /><span className="truncate">{tr('ค้นหา…', 'Search…')}</span><kbd className="ml-auto hidden rounded border border-slate-300 px-1.5 text-[10px] sm:block dark:border-slate-600">Ctrl K</kbd>
           </button>
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
             <Badge tone="amber" className="hidden !text-[11px] md:inline-flex" dot>Demo Environment</Badge>
             <Menu label={tr('สลับบทบาท (Demo)', 'Switch role (Demo)')} trigger={<span className="flex items-center gap-1.5 px-1 text-sm"><Repeat size={16} /><span className="hidden sm:inline">{tr(...ROLE_LABEL[role])}</span></span>}
               items={(['student', 'instructor', 'company', 'admin'] as Role[]).map(r => ({ label: <span className="flex w-full items-center justify-between gap-4">{tr(...ROLE_LABEL[r])}{r === role && <CheckCheck size={14} className="text-brand" />}</span>, onClick: () => { setRole(r); nav('/app'); toast(tr(`สลับเป็น ${ROLE_LABEL[r][0]} (จำลอง)`, `Switched to ${ROLE_LABEL[r][1]} (simulated)`), 'info') } }))} />
-            <button className="btn-ghost !p-2" aria-label="Language" onClick={() => update(d => { d.session.lang = d.session.lang === 'th' ? 'en' : 'th' })}><Languages size={18} /><span className="text-xs font-semibold">{lang === 'th' ? 'TH' : 'EN'}</span></button>
+            <button className="btn-ghost !p-2" aria-label="Language" onClick={() => update(d => { d.session.lang = d.session.lang === 'th' ? 'en' : 'th' })}><Languages size={18} /><span className="hidden text-xs font-semibold sm:inline">{lang === 'th' ? 'TH' : 'EN'}</span></button>
             <button className="btn-ghost !p-2" aria-label={tr('สลับธีม', 'Toggle theme')} onClick={() => update(d => { d.session.theme = d.session.theme === 'dark' ? 'light' : 'dark' })}>{db.session.theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
+            {role === 'student' && <FloatingCoach />}
             <NotifBell />
             <Menu label={tr('เมนูโปรไฟล์', 'Profile menu')} trigger={<span className="flex items-center gap-2"><Avatar name={me.name} hue={'hue' in me ? me.hue : 220} size={30} /></span>}
               items={[
@@ -277,7 +278,6 @@ export function Layout() {
           <ShieldCheck size={12} className="mr-1 inline" />{tr('CampusCloud ต้นแบบเพื่อการสาธิต — บทบาทและสิทธิ์เป็นการจำลองฝั่ง Client ไม่ใช่ระบบความปลอดภัยจริง', 'CampusCloud demonstration prototype — roles/permissions are client-side simulation, not production security.')}
         </footer>
       </div>
-      {role === 'student' && <FloatingCoach />}
       <GlobalSearch open={search} onClose={() => setSearch(false)} />
       {confirmNode}
       <Toasts />
