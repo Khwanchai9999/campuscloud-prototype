@@ -1,15 +1,4 @@
-@import '@fontsource/noto-sans-thai/thai-400.css';
-@import '@fontsource/noto-sans-thai/latin-400.css';
-@import '@fontsource/noto-sans-thai/latin-ext-400.css';
-@import '@fontsource/noto-sans-thai/thai-500.css';
-@import '@fontsource/noto-sans-thai/latin-500.css';
-@import '@fontsource/noto-sans-thai/latin-ext-500.css';
-@import '@fontsource/noto-sans-thai/thai-600.css';
-@import '@fontsource/noto-sans-thai/latin-600.css';
-@import '@fontsource/noto-sans-thai/latin-ext-600.css';
-@import '@fontsource/noto-sans-thai/thai-700.css';
-@import '@fontsource/noto-sans-thai/latin-700.css';
-@import '@fontsource/noto-sans-thai/latin-ext-700.css';
+@import url('https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -17,7 +6,7 @@
 :root { color-scheme: light; }
 .dark { color-scheme: dark; }
 html, body, #root { height: 100%; }
-body { @apply bg-surface text-slate-800 antialiased dark:bg-[#0B1120] dark:text-slate-200; font-family: 'Noto Sans Thai', Inter, system-ui, sans-serif; overflow-x: hidden; }
+body { @apply bg-surface text-slate-800 antialiased dark:bg-[#0B1120] dark:text-slate-200; font-family: 'Google Sans', sans-serif; overflow-x: hidden; }
 *:focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; border-radius: 6px; }
 .dark *:focus-visible { outline-color: #60A5FA; }
 
